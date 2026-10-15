@@ -828,6 +828,13 @@
   opacity: 1;
   transform: translateX(-50%) translateY(8px);
 }
+#sectionAdvanced.drag-over-active {
+  outline: 2px dashed var(--orange) !important;
+  outline-offset: -4px;
+  background: rgba(245, 158, 11, 0.05);
+  border-radius: var(--rm);
+  transition: all 0.2s ease;
+}
 </style>
 
 <style>
@@ -1445,15 +1452,16 @@
                   <div style="display: flex; gap: 8px; align-items: center;">
                     <div class="fast-tooltip-container">
                       <i class="ph-bold ph-info" style="color: var(--muted); cursor: help; font-size: 1.15rem;"></i>
-                      <div class="fast-tooltip">Para funcionar, é preciso:
-- Fatiar o modelo num slicer compatível
-- Exportar o gcode
-- Importar o .3mf exportado</div>
+                      <div class="fast-tooltip">Como funciona a importação:
+• Suporta ficheiros .3MF fatiados (Bambu Studio, OrcaSlicer)
+• Suporta ficheiros .GCODE diretamente (Cura, Prusa, Bambu, Creality, etc.)
+• Extrai tempo, peso, cores, mesas e fotos automaticamente!
+• Dica: Também pode arrastar e soltar ficheiros aqui!</div>
                     </div>
                     <button class="btn-add-part" style="margin:0; padding: 4px 12px; font-size:0.8rem; width: auto; background: var(--bg-card-s); border-style: solid;" onclick="document.getElementById('input3mf').click()">
-                      <i class="ph-bold ph-file-arrow-up"></i> <span data-i18n="calc.buttons.import_3mf">Importar .3mf</span>
+                      <i class="ph-bold ph-file-arrow-up"></i> <span data-i18n="calc.buttons.import_3mf">Importar .3mf / G-code</span>
                     </button>
-                    <input type="file" id="input3mf" style="display:none" accept=".3mf" onchange="handle3MFUpload(this)">
+                    <input type="file" id="input3mf" style="display:none" accept=".3mf,.gcode,.gco,.g,.nc,.ngc" multiple onchange="handleModelUpload(this)">
                     <button class="btn-add-part" style="margin:0; padding: 4px 12px; font-size:0.8rem; width: auto;" onclick="addMesa()">
                       <span><i class="ph-bold ph-plus"></i></span> <span data-i18n="calc.buttons.add_mesa">Adicionar Mesa</span>
                     </button>
@@ -2312,39 +2320,42 @@ function updatePart(mId, pId, field, val) {
   
   // Atualizar sumário na interface (Tempo e Peso totais)
   if (_calcMode === 'advanced') {
-    let totalTime = 0;
-    let totalWeight = 0;
-    _mesas.forEach(mesa => {
-      let mesaW = 0;
-      let mesaT = 0;
-      mesa.parts.forEach(part => {
-        const qty = part.qty || 1;
-        mesaW += (part.weight * qty);
-        mesaT += (part.time * qty);
-      });
-      totalTime += mesaT;
-      totalWeight += mesaW;
-      
-      // Update mesa footer labels in real-time
-      const wLabel = document.getElementById(`mesaWeightSum-${mesa.id}`);
-      const tLabel = document.getElementById(`mesaTimeSum-${mesa.id}`);
-      if (wLabel) wLabel.textContent = mesaW.toFixed(1) + (mesa.tech === 'resin' ? 'ml' : 'g');
-      if (tLabel) tLabel.textContent = mesaT.toFixed(1) + 'h';
-    });
-    
-    // Update main summary card
-    const timeEl = document.getElementById('totalProjectTime');
-    const timeDisplay = document.getElementById('displayTotalTime');
-    if (timeEl) timeEl.value = totalTime.toFixed(2);
-    if (timeDisplay) timeDisplay.textContent = formatTime(totalTime);
-    
-    const weightEl = document.getElementById('totalProjectWeight');
-    const weightDisplay = document.getElementById('displayTotalWeight');
-    if (weightEl) weightEl.value = totalWeight.toFixed(1);
-    if (weightDisplay) weightDisplay.textContent = totalWeight.toFixed(1);
+    updateProjectSummaryUI();
   }
   
   liveCalc();
+}
+
+function updateProjectSummaryUI() {
+  if (_calcMode !== 'advanced') return;
+  let totalTime = 0;
+  let totalWeight = 0;
+  _mesas.forEach(mesa => {
+    let mesaW = 0;
+    let mesaT = 0;
+    (mesa.parts || []).forEach(part => {
+      const qty = part.qty || 1;
+      mesaW += ((parseFloat(part.weight) || 0) * qty);
+      mesaT += ((parseFloat(part.time) || 0) * qty);
+    });
+    totalTime += mesaT;
+    totalWeight += mesaW;
+
+    const wLabel = document.getElementById(`mesaWeightSum-${mesa.id}`);
+    const tLabel = document.getElementById(`mesaTimeSum-${mesa.id}`);
+    if (wLabel) wLabel.textContent = mesaW.toFixed(1);
+    if (tLabel) tLabel.textContent = (typeof formatTime === 'function') ? formatTime(mesaT) : mesaT.toFixed(1) + 'h';
+  });
+
+  const timeEl = document.getElementById('totalProjectTime');
+  const timeDisplay = document.getElementById('displayTotalTime');
+  if (timeEl) timeEl.value = totalTime.toFixed(2);
+  if (timeDisplay) timeDisplay.textContent = (typeof formatTime === 'function') ? formatTime(totalTime) : totalTime.toFixed(1);
+
+  const weightEl = document.getElementById('totalProjectWeight');
+  const weightDisplay = document.getElementById('displayTotalWeight');
+  if (weightEl) weightEl.value = totalWeight.toFixed(1);
+  if (weightDisplay) weightDisplay.textContent = totalWeight.toFixed(1);
 }
 
 function renderMesas() {
@@ -2477,33 +2488,12 @@ function renderMesas() {
     `;
     mDiv.appendChild(tableWrap);
 
-    // Update Project Totals (Peso/Tempo)
-    let totalProjectW = 0;
-    let totalProjectT = 0;
-    _mesas.forEach(mesa => {
-      mesa.parts.forEach(part => {
-        const q = part.qty || 1;
-        totalProjectW += (parseFloat(part.weight) || 0) * q;
-        totalProjectT += (parseFloat(part.time) || 0) * q;
-      });
-    });
-    const displayW = document.getElementById('displayTotalWeight');
-    if (displayW) displayW.textContent = totalProjectW.toFixed(1);
-    const hiddenW = document.getElementById('totalProjectWeight');
-    if (hiddenW) hiddenW.value = totalProjectW.toFixed(1);
-    
-    const inputT = document.getElementById('totalProjectTime');
-    // Só atualizamos se o valor atual for 0 ou se não estiver focado (para não atrapalhar o user a digitar)
-    if (inputT && (parseTime(inputT.value) === 0 || document.activeElement !== inputT)) {
-       inputT.value = formatTime(totalProjectT);
-    }
-    
     // Calcular totais parciais da mesa
     let mesaWeight = 0;
     let mesaTime = 0;
     m.parts.forEach(p => {
-      mesaWeight += (p.weight * (p.qty || 1));
-      mesaTime += (p.time * (p.qty || 1));
+      mesaWeight += ((parseFloat(p.weight) || 0) * (p.qty || 1));
+      mesaTime += ((parseFloat(p.time) || 0) * (p.qty || 1));
     });
 
     const ftr = document.createElement('div');
@@ -2527,6 +2517,8 @@ function renderMesas() {
     
     container.appendChild(mDiv);
   });
+
+  updateProjectSummaryUI();
 }
 
 async function loadCompanyDefaults(){
@@ -3980,175 +3972,586 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 async function handle3MFUpload(input) {
-  const file = input.files[0];
-  if (!file) return;
+  return await handleModelUpload(input);
+}
 
-  if (typeof showToast === 'function') showToast('<i class="ph-bold ph-gear ph-spin"></i> Lendo ficheiro .3mf...', 'ok');
-  
-  try {
-    const zip = await JSZip.loadAsync(file);
-    
-    // 1. Encontrar o slice_info.config (Bambu/Orca)
-    const sliceInfoFile = zip.file("Metadata/slice_info.config");
-    if (sliceInfoFile) {
-      await processBambuMetadata(zip, sliceInfoFile);
-    } else {
-      // FALLBACK UNIVERSAL: Procurar por qualquer ficheiro .gcode dentro do zip
-      const gcodeFiles = zip.file(/\.gcode$/i);
-      if (gcodeFiles.length > 0) {
-        if (typeof showToast === 'function') showToast('<i class="ph-bold ph-magnifying-glass"></i> Metadados Bambu não encontrados. A tentar ler G-code...', 'ok');
-        await processGcodeMetadata(zip, gcodeFiles);
+async function handleModelUpload(inputOrFiles) {
+  let fileList = [];
+  if (inputOrFiles instanceof HTMLInputElement) {
+    fileList = Array.from(inputOrFiles.files || []);
+  } else if (inputOrFiles instanceof FileList || Array.isArray(inputOrFiles)) {
+    fileList = Array.from(inputOrFiles);
+  } else if (inputOrFiles instanceof File) {
+    fileList = [inputOrFiles];
+  }
+
+  if (fileList.length === 0) return;
+
+  if (typeof showToast === 'function') {
+    showToast('<i class="ph-bold ph-gear ph-spin"></i> A processar ficheiro(s)...', 'ok');
+  }
+
+  const allImportedMesas = [];
+  let lastError = null;
+
+  for (const file of fileList) {
+    try {
+      const isGcode = /\.(gcode|gco|g|nc|ngc)$/i.test(file.name);
+      const isZipOr3mf = /\.(3mf|zip)$/i.test(file.name);
+
+      let fileMesas = [];
+      if (isGcode) {
+        fileMesas = await processStandaloneGcodeFile(file);
+      } else if (isZipOr3mf) {
+        fileMesas = await process3MFFile(file);
       } else {
-        if (typeof showToast === 'function') showToast('O ficheiro .3mf não contém metadados conhecidos nem G-code.', 'err');
+        // Verificar se é arquivo ZIP pelos primeiros 4 bytes (PK\x03\x04)
+        const headerBytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+        const isZipHeader = headerBytes[0] === 0x50 && headerBytes[1] === 0x4B;
+        if (isZipHeader) {
+          fileMesas = await process3MFFile(file);
+        } else {
+          // Tratar como G-code / texto
+          fileMesas = await processStandaloneGcodeFile(file);
+        }
       }
-    }
-    
-    input.value = '';
 
-  } catch (err) {
-    console.error('[3DZAAP] Erro ao ler .3mf:', err);
-    if (typeof showToast === 'function') showToast('Erro ao processar o ficheiro .3mf.', 'err');
+      if (fileMesas && fileMesas.length > 0) {
+        allImportedMesas.push(...fileMesas);
+      }
+    } catch (err) {
+      console.error('[3DZAAP] Erro ao ler ficheiro:', file.name, err);
+      lastError = err;
+    }
+  }
+
+  if (inputOrFiles instanceof HTMLInputElement) {
+    inputOrFiles.value = '';
+  }
+
+  if (allImportedMesas.length > 0) {
+    finishImport(allImportedMesas);
+  } else {
+    const errorMsg = lastError?.message || 'Não foi possível extrair dados válidos do ficheiro.';
+    if (typeof showToast === 'function') {
+      showToast(`<i class="ph-bold ph-warning-circle"></i> ${errorMsg}`, 'err');
+    }
   }
 }
 
-async function processBambuMetadata(zip, sliceInfoFile) {
-  const sliceInfoXml = await sliceInfoFile.async("string");
+async function processStandaloneGcodeFile(file) {
+  const gcodeText = await readGcodeSnippets(file);
+  const meta = parseGcodeComments(gcodeText);
+  
+  if (meta.weight <= 0 && meta.time <= 0) {
+    throw new Error('Não foi possível detetar peso de filamento ou tempo de impressão nos comentários do G-code.');
+  }
+
+  const baseName = file.name.replace(/\.(gcode|gco|g|nc|ngc)$/i, '').replace(/[_-]/g, ' ');
+  const mId = Date.now() + Math.random();
+
+  let matMatch = null;
+  if (meta.filamentType || meta.filamentColor) {
+    matMatch = findBestMaterialMatch(meta.filamentType, meta.filamentColor);
+  }
+
+  const colorName = meta.filamentColor ? getClosestColorName(meta.filamentColor) : '';
+  const partName = meta.filamentType ? `${meta.filamentType}${colorName ? ' (' + colorName + ')' : ''}` : (baseName || 'Modelo Importado');
+
+  const newMesa = {
+    id: mId,
+    name: baseName || `Mesa ${_mesas.length + 1}`,
+    tech: 'fdm',
+    parts: [{
+      id: Date.now() + Math.random(),
+      name: partName,
+      materialId: matMatch ? matMatch.id : '',
+      weight: Math.round(meta.weight * 10) / 10,
+      qty: 1,
+      time: Math.round(meta.time * 100) / 100
+    }],
+    thumbnail: meta.thumbnail || null,
+    _printerHint: meta.printerHint || ''
+  };
+
+  if (meta.printerHint) {
+    const prnMatch = findBestPrinterMatch(meta.printerHint);
+    if (prnMatch) newMesa.printerId = prnMatch.id;
+  }
+
+  return [newMesa];
+}
+
+async function readGcodeSnippets(file) {
+  const CHUNK_SIZE = 196608; // 192 KB
+  if (file.size <= CHUNK_SIZE * 2) {
+    return await file.text();
+  }
+  const header = await file.slice(0, CHUNK_SIZE).text();
+  const footer = await file.slice(Math.max(0, file.size - CHUNK_SIZE), file.size).text();
+  return header + '\n---GCODE_SPLIT---\n' + footer;
+}
+
+async function process3MFFile(file) {
+  const zip = await JSZip.loadAsync(file);
+  
+  // 1. Procurar por slice_info.config de forma case-insensitive e tolerante a separadores de caminho
+  const sliceInfoEntry = Object.values(zip.files).find(f => !f.dir && /slice_info\.config$/i.test(f.name));
+  
+  let newMesas = [];
+
+  if (sliceInfoEntry) {
+    newMesas = await parseBambuOrcaSliceInfo(zip, sliceInfoEntry);
+  }
+
+  // 2. Se não encontrou slice_info ou não gerou nenhuma mesa válida:
+  // Procurar por ficheiros .gcode dentro do 3MF (ex: Metadata/plate_1.gcode ou plate_1.gcode)
+  if (newMesas.length === 0) {
+    const gcodeEntries = Object.values(zip.files).filter(f => !f.dir && /\.(gcode|gco|g)$/i.test(f.name));
+    if (gcodeEntries.length > 0) {
+      if (typeof showToast === 'function') {
+        showToast('<i class="ph-bold ph-magnifying-glass"></i> A ler G-code dentro do .3mf...', 'ok');
+      }
+      newMesas = await parseGcodeEntriesFromZip(zip, gcodeEntries);
+    }
+  }
+
+  // 3. Se ainda não há mesas: verificar se é um 3MF 3D não fatiado
+  if (newMesas.length === 0) {
+    const has3DModel = Object.values(zip.files).some(f => !f.dir && /3dmodel\.model$/i.test(f.name));
+    if (has3DModel) {
+      throw new Error('Este ficheiro .3mf contém o modelo 3D, mas ainda não foi fatiado. Fatie o modelo no seu slicer (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura, etc.) e exporte o .3mf fatiado ou o .gcode.');
+    }
+    throw new Error('O ficheiro .3mf não contém metadados de fatiamento nem ficheiros G-code conhecidos.');
+  }
+
+  return newMesas;
+}
+
+async function parseBambuOrcaSliceInfo(zip, sliceInfoEntry) {
+  const sliceInfoXml = await sliceInfoEntry.async("string");
   const parser = new DOMParser();
   const xmlDoc = parser.parseFromString(sliceInfoXml, "text/xml");
   
-  const plates = xmlDoc.getElementsByTagName("plate");
-  if (plates.length === 0) return;
+  let plates = Array.from(xmlDoc.getElementsByTagName("plate"));
+  if (plates.length === 0) plates = Array.from(xmlDoc.getElementsByTagName("plate_item"));
+  if (plates.length === 0) return [];
 
-  if (typeof setCalcMode === 'function') setCalcMode('advanced');
-  
-  _mesas = []; 
+  const mesas = [];
 
   for (let i = 0; i < plates.length; i++) {
     const p = plates[i];
-    const index = p.querySelector('metadata[key="index"]')?.getAttribute('value') || (i + 1);
-    const predictionSecs = parseFloat(p.querySelector('metadata[key="prediction"]')?.getAttribute('value')) || 0;
-    const printerModel = p.querySelector('metadata[key="printer_model_id"]')?.getAttribute('value') || '';
-    
-    const timeHours = (predictionSecs / 3600).toFixed(2);
-    const mId = Date.now() + Math.random();
-    
+    const index = p.querySelector('metadata[key="index"]')?.getAttribute('value') || 
+                  p.getAttribute('plate_index') || 
+                  p.getAttribute('index') || 
+                  (i + 1);
+
+    // Tempo de predição em segundos
+    const rawTimeSecs = parseFloat(
+      p.querySelector('metadata[key="prediction"]')?.getAttribute('value') ||
+      p.querySelector('metadata[key="print_time"]')?.getAttribute('value') ||
+      p.querySelector('metadata[key="estimated_time"]')?.getAttribute('value') ||
+      p.getAttribute('prediction') ||
+      p.getAttribute('print_time') ||
+      p.querySelector('metadata')?.getAttribute('print_time') ||
+      0
+    );
+    const timeHours = (rawTimeSecs / 3600);
+
+    // Modelo de impressora
+    const printerModel = p.querySelector('metadata[key="printer_model_id"]')?.getAttribute('value') ||
+                         p.querySelector('metadata[key="printer_model"]')?.getAttribute('value') ||
+                         p.getAttribute('printer_model_id') ||
+                         '';
+
+    const mId = Date.now() + Math.random() + i;
     const newMesa = {
       id: mId,
       name: `Mesa ${index}`,
       tech: 'fdm',
       parts: [],
       thumbnail: null,
-      _printerHint: printerModel 
+      _printerHint: printerModel
     };
 
+    if (printerModel) {
+      const prnMatch = findBestPrinterMatch(printerModel);
+      if (prnMatch) newMesa.printerId = prnMatch.id;
+    }
+
+    // Thumbnail da mesa
     try {
-      const thumbFile = zip.file(`Metadata/plate_${index}.png`) || zip.file(`Metadata/plate_${i+1}.png`);
-      if (thumbFile) {
-        const thumbBase64 = await thumbFile.async("base64");
+      const thumbEntry = Object.values(zip.files).find(f => 
+        !f.dir && (
+          new RegExp(`plate_${index}\\.png$`, 'i').test(f.name) ||
+          new RegExp(`plate_${i+1}\\.png$`, 'i').test(f.name) ||
+          new RegExp(`plate_${index}_small\\.png$`, 'i').test(f.name) ||
+          (plates.length === 1 && /thumbnail.*\\.png$/i.test(f.name))
+        )
+      );
+      if (thumbEntry) {
+        const thumbBase64 = await thumbEntry.async("base64");
         newMesa.thumbnail = `data:image/png;base64,${thumbBase64}`;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn('[3DZAAP] Falha ao extrair thumbnail:', e);
+    }
 
-    const filaments = p.getElementsByTagName("filament");
-    for (let j = 0; j < filaments.length; j++) {
-      const f = filaments[j];
-      const type = f.getAttribute('type');
-      const color = f.getAttribute('color'); 
-      const usedG = parseFloat(f.getAttribute('used_g')) || 0;
+    // Filamentos e pesos da mesa
+    const filamentEls = Array.from(p.querySelectorAll('filament, filament_item, filament_info'));
+    for (let j = 0; j < filamentEls.length; j++) {
+      const f = filamentEls[j];
+      const type = f.getAttribute('type') || f.getAttribute('filament_type') || 'PLA';
+      const color = f.getAttribute('color') || f.getAttribute('filament_color') || '#ffffff';
       
+      let usedG = parseFloat(f.getAttribute('used_g') || f.getAttribute('filament_used_g') || f.getAttribute('weight') || 0);
+      
+      // Fallback para metros (usando ~3.0g por metro de PLA 1.75mm)
+      if (usedG <= 0) {
+        const usedM = parseFloat(f.getAttribute('used_m') || f.getAttribute('filament_used_m') || 0);
+        if (usedM > 0) usedG = usedM * 3.0;
+      }
+      // Fallback para volume cm3
+      if (usedG <= 0) {
+        const usedCm3 = parseFloat(f.getAttribute('used_cm3') || 0);
+        if (usedCm3 > 0) usedG = usedCm3 * 1.24;
+      }
+
       if (usedG > 0) {
         const matMatch = findBestMaterialMatch(type, color);
         const colorName = getClosestColorName(color);
         newMesa.parts.push({
-          id: Date.now() + Math.random(),
+          id: Date.now() + Math.random() + j,
           name: `${type} (${colorName})`,
           materialId: matMatch ? matMatch.id : '',
-          weight: usedG,
+          weight: Math.round(usedG * 10) / 10,
           qty: 1,
-          time: j === 0 ? parseFloat(timeHours) : 0 
+          time: j === 0 ? Math.round(timeHours * 100) / 100 : 0
         });
       }
     }
-    if (newMesa.parts.length > 0) _mesas.push(newMesa);
+
+    // Se nenhum filament tag continha peso > 0, tentar metadados da plate ou G-code interno
+    if (newMesa.parts.length === 0) {
+      const plateWeight = parseFloat(
+        p.querySelector('metadata[key="weight"]')?.getAttribute('value') ||
+        p.querySelector('metadata[key="total_weight"]')?.getAttribute('value') ||
+        p.getAttribute('filament_used_g') ||
+        p.getAttribute('weight') ||
+        0
+      );
+
+      let gcodeMeta = null;
+      const plateGcode = Object.values(zip.files).find(f => 
+        !f.dir && (
+          new RegExp(`plate_${index}\\.gcode$`, 'i').test(f.name) ||
+          new RegExp(`plate_${i+1}\\.gcode$`, 'i').test(f.name)
+        )
+      );
+      if (plateGcode) {
+        try {
+          const gcodeStr = await plateGcode.async("string");
+          gcodeMeta = parseGcodeComments(gcodeStr);
+          if (gcodeMeta.thumbnail && !newMesa.thumbnail) newMesa.thumbnail = gcodeMeta.thumbnail;
+        } catch (e) {}
+      }
+
+      const finalWeight = plateWeight > 0 ? plateWeight : (gcodeMeta ? gcodeMeta.weight : 0);
+      const finalTime = timeHours > 0 ? timeHours : (gcodeMeta ? gcodeMeta.time : 0);
+
+      if (finalWeight > 0 || finalTime > 0) {
+        const fType = gcodeMeta?.filamentType || 'PLA';
+        const fColor = gcodeMeta?.filamentColor || '';
+        const matMatch = findBestMaterialMatch(fType, fColor);
+        newMesa.parts.push({
+          id: Date.now() + Math.random(),
+          name: `${fType} (Mesa ${index})`,
+          materialId: matMatch ? matMatch.id : '',
+          weight: Math.round(finalWeight * 10) / 10,
+          qty: 1,
+          time: Math.round(finalTime * 100) / 100
+        });
+      }
+    }
+
+    if (newMesa.parts.length > 0) {
+      mesas.push(newMesa);
+    }
   }
 
-  finishImport();
+  return mesas;
 }
 
-async function processGcodeMetadata(zip, gcodeFiles) {
-  if (typeof setCalcMode === 'function') setCalcMode('advanced');
-  _mesas = [];
+async function parseGcodeEntriesFromZip(zip, gcodeEntries) {
+  const mesas = [];
 
-  for (let i = 0; i < gcodeFiles.length; i++) {
-    const gf = gcodeFiles[i];
+  for (let i = 0; i < gcodeEntries.length; i++) {
+    const gf = gcodeEntries[i];
     const gcodeText = await gf.async("string");
     const meta = parseGcodeComments(gcodeText);
-    
+
     if (meta.weight > 0 || meta.time > 0) {
-      const mId = Date.now() + Math.random();
+      const mId = Date.now() + Math.random() + i;
+      const cleanName = gf.name.split('/').pop().replace(/\.gcode$/i, '').replace(/[_-]/g, ' ');
+
+      let thumb = meta.thumbnail;
+      if (!thumb) {
+        const thumbEntry = Object.values(zip.files).find(f => 
+          !f.dir && (
+            new RegExp(`${cleanName}.*\\.png$`, 'i').test(f.name) ||
+            /thumbnail.*\\.png$/i.test(f.name)
+          )
+        );
+        if (thumbEntry) {
+          try {
+            const b64 = await thumbEntry.async("base64");
+            thumb = `data:image/png;base64,${b64}`;
+          } catch(e){}
+        }
+      }
+
+      let matMatch = null;
+      if (meta.filamentType || meta.filamentColor) {
+        matMatch = findBestMaterialMatch(meta.filamentType, meta.filamentColor);
+      }
+
+      const colorName = meta.filamentColor ? getClosestColorName(meta.filamentColor) : '';
+      const partName = meta.filamentType ? `${meta.filamentType}${colorName ? ' (' + colorName + ')' : ''}` : cleanName;
+
       const newMesa = {
         id: mId,
-        name: gf.name.split('/').pop().replace('.gcode',''),
+        name: cleanName || `Mesa ${mesas.length + 1}`,
         tech: 'fdm',
         parts: [{
           id: Date.now() + Math.random(),
-          name: 'Modelo Importado',
-          materialId: '',
-          weight: meta.weight,
+          name: partName,
+          materialId: matMatch ? matMatch.id : '',
+          weight: Math.round(meta.weight * 10) / 10,
           qty: 1,
-          time: meta.time
+          time: Math.round(meta.time * 100) / 100
         }],
-        thumbnail: null
+        thumbnail: thumb || null,
+        _printerHint: meta.printerHint || ''
       };
-      _mesas.push(newMesa);
+
+      if (meta.printerHint) {
+        const prnMatch = findBestPrinterMatch(meta.printerHint);
+        if (prnMatch) newMesa.printerId = prnMatch.id;
+      }
+
+      mesas.push(newMesa);
     }
   }
-  
-  if (_mesas.length === 0) {
-    if (typeof showToast === 'function') showToast('Não foi possível extrair dados dos ficheiros G-code.', 'err');
-    return;
-  }
 
-  finishImport();
+  return mesas;
 }
 
 function parseGcodeComments(text) {
-  const lines = text.split('\n');
   let weight = 0;
   let time = 0;
+  let printerHint = '';
+  let filamentType = '';
+  let filamentColor = '';
+  let thumbnail = null;
 
-  for (let i = lines.length - 1; i >= 0 && i > lines.length - 1000; i--) {
-    const line = lines[i].toLowerCase();
-    if (line.includes('filament used [g] =')) {
-      weight = parseFloat(line.split('=')[1]) || weight;
+  // 1. Extrair thumbnail em base64 se presente
+  try {
+    const thumbMatches = [...text.matchAll(/;\s*thumbnail(?:_JPG)?\s+begin\s+(\d+)x(\d+)\s+\d+\r?\n([\s\S]*?);\s*thumbnail(?:_JPG)?\s+end/gi)];
+    if (thumbMatches.length > 0) {
+      let bestArea = 0;
+      let bestData = '';
+      let isJpg = false;
+      for (const m of thumbMatches) {
+        const w = parseInt(m[1]) || 0;
+        const h = parseInt(m[2]) || 0;
+        const area = w * h;
+        if (area >= bestArea) {
+          bestArea = area;
+          bestData = m[3].replace(/^[;\s]+/gm, '').replace(/\r?\n/g, '');
+          isJpg = m[0].includes('thumbnail_JPG') || bestData.startsWith('/9j/');
+        }
+      }
+      if (bestData) {
+        thumbnail = `data:image/${isJpg ? 'jpeg' : 'png'};base64,${bestData}`;
+      }
     }
-    if (line.includes('estimated printing time (normal mode) =')) {
-      const timeStr = line.split('=')[1].trim();
-      time = parseGcodeTime(timeStr);
+  } catch (e) {
+    console.warn('[3DZAAP] Falha ao extrair thumbnail de G-code:', e);
+  }
+
+  const lines = text.split('\n');
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    if (!rawLine.includes(';') && !rawLine.includes('=') && !rawLine.includes(':')) continue;
+    const line = rawLine.toLowerCase().trim();
+
+    // ── TEMPO DE IMPRESSÃO ──
+    if (time === 0) {
+      if (line.includes('total printing time:')) {
+        const part = line.split('total printing time:')[1].split(';')[0].trim();
+        time = parseGcodeTime(part);
+      } else if (line.includes('model printing time:')) {
+        const part = line.split('model printing time:')[1].split(';')[0].trim();
+        time = parseGcodeTime(part);
+      } else if (line.includes('estimated printing time (normal mode) =')) {
+        const part = line.split('=')[1].trim();
+        time = parseGcodeTime(part);
+      } else if (line.includes('estimated printing time =')) {
+        const part = line.split('=')[1].trim();
+        time = parseGcodeTime(part);
+      } else if (/^;?\s*time\s*[:=]\s*(\d+)/i.test(line)) {
+        const match = line.match(/^;?\s*time\s*[:=]\s*(\d+)/i);
+        if (match) time = (parseFloat(match[1]) || 0) / 3600;
+      } else if (/total_time\s*[=:]\s*(\d+)/i.test(line)) {
+        const match = line.match(/total_time\s*[=:]\s*(\d+)/i);
+        if (match) time = (parseFloat(match[1]) || 0) / 3600;
+      } else if (/print_time\s*[=:]\s*([^\r\n;]+)/i.test(line)) {
+        const match = line.match(/print_time\s*[=:]\s*([^\r\n;]+)/i);
+        if (match) time = parseGcodeTime(match[1]);
+      } else if (line.includes('build time:')) {
+        const part = line.split('build time:')[1].trim();
+        time = parseGcodeTime(part);
+      } else if (line.includes('print time:')) {
+        const part = line.split('print time:')[1].trim();
+        time = parseGcodeTime(part);
+      }
     }
-    if (line.includes(';filament used:')) {
-      weight = parseFloat(line.split(':')[1]) || weight;
+
+    // ── PESO DO FILAMENTO ──
+    if (weight === 0) {
+      if (line.includes('total filament used [g] =')) {
+        weight = parseFloat(line.split('=')[1]) || weight;
+      } else if (line.includes('filament used [g] =')) {
+        const valStr = line.split('=')[1].trim();
+        if (valStr.includes(',')) {
+          weight = valStr.split(',').reduce((acc, v) => acc + (parseFloat(v) || 0), 0);
+        } else {
+          weight = parseFloat(valStr) || weight;
+        }
+      } else if (line.includes('filament_used_g =') || line.includes('filament_weight =')) {
+        weight = parseFloat(line.split('=')[1]) || weight;
+      } else if (/;\s*filament used:\s*([\d.]+)\s*g/i.test(line)) {
+        const match = line.match(/;\s*filament used:\s*([\d.]+)\s*g/i);
+        if (match) weight = parseFloat(match[1]) || weight;
+      } else if (/plastic weight:\s*([\d.]+)\s*g/i.test(line)) {
+        const match = line.match(/plastic weight:\s*([\d.]+)\s*g/i);
+        if (match) weight = parseFloat(match[1]) || weight;
+      } else if (/material \d+ used:\s*([\d.]+)\s*g/i.test(line)) {
+        const match = line.match(/material \d+ used:\s*([\d.]+)\s*g/i);
+        if (match) weight = parseFloat(match[1]) || weight;
+      } else if (line.includes('filament used [cm3] =') || line.includes('total filament used [cm3] =')) {
+        const cm3 = parseFloat(line.split('=')[1]) || 0;
+        if (cm3 > 0) weight = cm3 * 1.24;
+      } else if (/plastic volume:\s*([\d.]+)\s*mm\^?3/i.test(line)) {
+        const match = line.match(/plastic volume:\s*([\d.]+)\s*mm\^?3/i);
+        if (match) weight = (parseFloat(match[1]) / 1000) * 1.24;
+      } else if (/;\s*filament used:\s*([\d.]+)\s*m\b/i.test(line)) {
+        const match = line.match(/;\s*filament used:\s*([\d.]+)\s*m\b/i);
+        if (match) weight = (parseFloat(match[1]) || 0) * 3.0;
+      } else if (line.includes('filament used [m] =') || line.includes('total filament used [m] =')) {
+        const meters = parseFloat(line.split('=')[1]) || 0;
+        if (meters > 0) weight = meters * 3.0;
+      } else if (line.includes('filament used [mm] =')) {
+        const mm = parseFloat(line.split('=')[1]) || 0;
+        if (mm > 0) weight = (mm / 1000) * 3.0;
+      } else if (/filament length:\s*([\d.]+)\s*mm/i.test(line)) {
+        const match = line.match(/filament length:\s*([\d.]+)\s*mm/i);
+        if (match) weight = ((parseFloat(match[1]) || 0) / 1000) * 3.0;
+      }
     }
-    if (line.includes(';time:')) {
-      const secs = parseInt(line.split(':')[1]) || 0;
-      time = (secs / 3600);
+
+    // ── MODELO DE IMPRESSORA ──
+    if (!printerHint) {
+      if (line.includes('printer_model =') || line.includes('printer_model_id =') || line.includes('printer_type =') || line.includes('machine_name =')) {
+        printerHint = rawLine.split('=')[1].replace(/[;\r\n]/g, '').trim();
+      }
+    }
+
+    // ── TIPO DE FILAMENTO ──
+    if (!filamentType) {
+      if (line.includes('filament_type =') || line.includes('material 1:') || line.includes('material 1 name:')) {
+        filamentType = rawLine.split(/[=:]/)[1].replace(/[;\r\n]/g, '').trim().split(',')[0].trim();
+      }
+    }
+
+    // ── COR DO FILAMENTO ──
+    if (!filamentColor) {
+      if (line.includes('filament_colour =') || line.includes('filament_color =')) {
+        const hex = rawLine.split('=')[1].replace(/[;\r\n]/g, '').trim().split(',')[0].trim();
+        if (/^#[0-9a-fA-F]{3,8}$/.test(hex)) filamentColor = hex;
+      }
     }
   }
-  return { weight, time };
+
+  return { weight, time, printerHint, filamentType, filamentColor, thumbnail };
 }
 
 function parseGcodeTime(str) {
-  let h=0, m=0, s=0;
-  const matchH = str.match(/(\d+)h/);
-  const matchM = str.match(/(\d+)m/);
-  const matchS = str.match(/(\d+)s/);
-  if(matchH) h = parseInt(matchH[1]);
-  if(matchM) m = parseInt(matchM[1]);
-  if(matchS) s = parseInt(matchS[1]);
-  return h + (m/60) + (s/3600);
+  if (!str) return 0;
+  str = String(str).trim();
+
+  // 1. Segundos puros: ex "5400" ou "5400s"
+  if (/^(\d+(?:\.\d+)?)\s*s?$/i.test(str)) {
+    return (parseFloat(str) || 0) / 3600;
+  }
+
+  // 2. Formato HH:MM:SS ou MM:SS
+  const matchHms = str.match(/^(\d{1,3}):(\d{2}):(\d{2})$/);
+  if (matchHms) {
+    return parseInt(matchHms[1], 10) + (parseInt(matchHms[2], 10) / 60) + (parseInt(matchHms[3], 10) / 3600);
+  }
+  const matchMs = str.match(/^(\d{1,3}):(\d{2})$/);
+  if (matchMs) {
+    return (parseInt(matchMs[1], 10) / 60) + (parseInt(matchMs[2], 10) / 3600);
+  }
+
+  // 3. Formato 1d 2h 30m 15s ou 2h 15m
+  let totalHours = 0;
+  let matchedAny = false;
+
+  const matchD = str.match(/(\d+)\s*d(?:ays?)?/i);
+  if (matchD) { totalHours += parseInt(matchD[1], 10) * 24; matchedAny = true; }
+
+  const matchH = str.match(/(\d+)\s*h(?:ours?|oras?)?/i);
+  if (matchH) { totalHours += parseInt(matchH[1], 10); matchedAny = true; }
+
+  const matchM = str.match(/(\d+)\s*m(?:in(?:ute)?s?)?/i);
+  if (matchM) { totalHours += parseInt(matchM[1], 10) / 60; matchedAny = true; }
+
+  const matchS = str.match(/(\d+)\s*s(?:ec(?:ond)?s?)?/i);
+  if (matchS) { totalHours += parseInt(matchS[1], 10) / 3600; matchedAny = true; }
+
+  if (matchedAny) return totalHours;
+
+  return 0;
 }
 
-function finishImport() {
+function finishImport(newMesas) {
+  const incoming = (newMesas && Array.isArray(newMesas)) ? newMesas : _mesas;
+  if (!incoming || incoming.length === 0) {
+    if (typeof showToast === 'function') {
+      showToast('Nenhuma mesa ou modelo encontrado no ficheiro.', 'err');
+    }
+    return;
+  }
+
+  // Se a lista atual de mesas tinha apenas 1 mesa vazia padrão, substituí-la
+  const hasOnlyDefaultEmptyMesa = _mesas.length === 1 && 
+    (_mesas[0].parts.length === 0 || (_mesas[0].parts.length === 1 && _mesas[0].parts[0].weight === 0 && _mesas[0].parts[0].time === 0 && (!_mesas[0].parts[0].name || _mesas[0].parts[0].name === '')));
+
+  if (hasOnlyDefaultEmptyMesa || _mesas.length === 0) {
+    _mesas = incoming;
+  } else if (newMesas && Array.isArray(newMesas)) {
+    _mesas = _mesas.concat(incoming);
+  }
+
+  // Garantir que a interface muda para o Modo Avançado
+  if (typeof setCalcMode === 'function') {
+    setCalcMode('advanced');
+  }
+
+  // Selecionar impressora da primeira mesa na lista global se sugerida
   if (_mesas.length > 0 && _mesas[0]._printerHint) {
     const prnMatch = findBestPrinterMatch(_mesas[0]._printerHint);
     if (prnMatch) {
@@ -4161,8 +4564,12 @@ function finishImport() {
   }
 
   if (typeof renderMesas === 'function') renderMesas();
+  updateProjectSummaryUI();
   if (typeof liveCalc === 'function') liveCalc();
-  if (typeof showToast === 'function') showToast(`<i class="ph-bold ph-check-circle"></i> Importação concluída!`, 'ok');
+
+  if (typeof showToast === 'function') {
+    showToast(`<i class="ph-bold ph-check-circle"></i> Importação concluída! ${incoming.length} mesa(s) importada(s).`, 'ok');
+  }
 }
 
 function hexToRgb(h) {
@@ -4179,6 +4586,7 @@ function colorDistance(hex1, hex2) {
 }
 
 function getClosestColorName(hex) {
+  if (!hex) return '';
   const colors = [
     { name: 'Preto', hex: '000000' },
     { name: 'Branco', hex: 'FFFFFF' },
@@ -4211,42 +4619,80 @@ function getClosestColorName(hex) {
 
 function findBestMaterialMatch(type, colorHex) {
   if (typeof _filaments === 'undefined' || !_filaments || _filaments.length === 0) return null;
-  const t = (type || '').toLowerCase();
+  const t = (type || '').toLowerCase().trim();
   
-  const sameType = _filaments.filter(f => f && f.type?.toLowerCase() === t);
-  if (sameType.length === 0) return null;
+  let candidates = _filaments.filter(f => f && (f.type || '').toLowerCase().trim() === t);
+  if (candidates.length === 0 && t) {
+    candidates = _filaments.filter(f => f && ((f.type || '').toLowerCase().includes(t) || t.includes((f.type || '').toLowerCase())));
+  }
+  if (candidates.length === 0) return null;
 
-  let bestMatch = null;
-  let minDiff = Infinity;
-
-  for (const f of sameType) {
-    if (f.colorHex) {
-      const d = colorDistance(colorHex, f.colorHex);
-      if (d < minDiff) {
-        minDiff = d;
-        bestMatch = f;
+  if (colorHex) {
+    let bestMatch = null;
+    let minDiff = Infinity;
+    for (const f of candidates) {
+      if (f.colorHex) {
+        const d = colorDistance(colorHex, f.colorHex);
+        if (d < minDiff) {
+          minDiff = d;
+          bestMatch = f;
+        }
       }
+    }
+    if (minDiff < 150 && bestMatch) {
+      return bestMatch;
     }
   }
 
-  if (minDiff < 150 && bestMatch) {
-    return bestMatch;
-  }
-
-  if (sameType.length === 1) return sameType[0];
-
-  return null; 
+  return candidates[0] || null;
 }
 
 function findBestPrinterMatch(modelName) {
-  if (typeof _printers === 'undefined' || !_printers || _printers.length === 0) return null;
-  const lowerName = modelName.toLowerCase();
-  return _printers.find(p => 
-    (p.model?.toLowerCase().includes(lowerName)) || 
-    (p.customName?.toLowerCase().includes(lowerName)) ||
-    (lowerName.includes(p.model?.toLowerCase() || '---'))
-  );
+  if (!modelName || typeof _printers === 'undefined' || !_printers || _printers.length === 0) return null;
+  const lowerName = modelName.toLowerCase().trim();
+  const cleanSearch = lowerName.replace(/bambu lab|bambu|creality|prusa|anycubic|elegoo/g, '').trim();
+  return _printers.find(p => {
+    const pModel = (p.model || '').toLowerCase();
+    const pCustom = (p.customName || p.name || '').toLowerCase();
+    return pModel.includes(lowerName) || 
+           pCustom.includes(lowerName) || 
+           lowerName.includes(pModel) ||
+           (cleanSearch && (pModel.includes(cleanSearch) || pCustom.includes(cleanSearch)));
+  });
 }
+
+function setupDragAndDrop() {
+  const zone = document.getElementById('sectionAdvanced');
+  if (!zone) return;
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    zone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add('drag-over-active');
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    zone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove('drag-over-active');
+    }, false);
+  });
+
+  zone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt ? dt.files : null;
+    if (files && files.length > 0) {
+      handleModelUpload(files);
+    }
+  }, false);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  setupDragAndDrop();
+});
 </script>
 
 <!-- NOVO: Modal de Escolha ao Guardar -->
