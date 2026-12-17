@@ -348,9 +348,13 @@
   <!-- Header -->
   <div class="portal-header">
     <div class="brand-bar">
-      <div class="logo-box"><i class="ph-bold ph-storefront"></i></div>
+      <div class="logo-box" id="povLogoBox"><i class="ph-bold ph-storefront"></i></div>
+      <img id="povLogoImg" src="" alt="Logo POV" style="display:none; height:36px; max-width:120px; object-fit:contain; border-radius:8px;">
       <div class="brand-name">3DZ<span>AAP</span></div>
       <div class="partner-badge">Parceiro</div>
+      <button class="theme-toggle" onclick="openPovSettingsModal()" title="Ajustes e Extrato (Privado)" style="margin-right:6px;">
+        <i class="ph-bold ph-gear"></i>
+      </button>
       <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">
         <i class="ph-bold ph-moon"></i>
       </button>
@@ -376,7 +380,63 @@
 
   <!-- Inventory Section -->
   <div class="portal-section" style="margin-top: 20px;">
-    <div class="portal-section-title"><i class="ph-bold ph-package"></i> Stock em Loja</div>
+    <div class="portal-section-title"><i class="ph-bold ph-package"></i> Catálogo &amp; Montar Kit</div>
+    <div class="card" id="catalogCard" style="margin-bottom:16px;">
+      <div class="empty-state">
+        <div class="empty-icon"><i class="ph-bold ph-cube"></i></div>
+        <h3>Sem produtos disponíveis</h3>
+        <p>Nenhum produto foi associado a este ponto de venda.</p>
+      </div>
+    </div>
+
+    <div class="card" id="kitOrderCard" style="display:none; padding:16px; margin-bottom:20px;">
+      <div style="font-weight:700; font-size:1rem; margin-bottom:12px;">Resumo do Pedido de Kits</div>
+      <div id="kitSelectedList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Quantidade de Kits *</label>
+          <input type="number" id="kitQtyInput" class="form-input" value="1" min="1" oninput="renderKitSummary()">
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Data de Entrega *</label>
+          <input type="date" id="kitDeliveryDate" class="form-input">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Cliente Final *</label>
+          <input type="text" id="kitClientName" class="form-input" placeholder="Nome do cliente final">
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--text-muted);">Contacto do Cliente</label>
+          <input type="text" id="kitClientContact" class="form-input" placeholder="Telefone ou email">
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:0.8rem; color:var(--text-muted);">Observações</label>
+        <input type="text" id="kitNotes" class="form-input" placeholder="Notas opcionais para produção/entrega">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border);">
+        <div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">Total do Pedido</div>
+          <div style="font-size:1.15rem; font-weight:800;" id="kitTotalDisplay">€ 0.00</div>
+        </div>
+        <button class="btn btn-primary" id="btnSubmitKitOrder" onclick="submitKitOrder()">
+          <i class="ph-bold ph-paper-plane-tilt"></i> Enviar Pedido
+        </button>
+      </div>
+    </div>
+
+    <div class="portal-section-title"><i class="ph-bold ph-receipt"></i> Meus Pedidos</div>
+    <div class="card" id="ordersCard" style="margin-bottom:20px;">
+      <div class="empty-state">
+        <div class="empty-icon"><i class="ph-bold ph-clock"></i></div>
+        <h3>Sem pedidos ainda</h3>
+        <p>Os teus pedidos de kits aparecerão aqui com o estado atualizado.</p>
+      </div>
+    </div>
+
+    <div class="portal-section-title"><i class="ph-bold ph-storefront"></i> Stock em Loja</div>
     <div class="card" id="inventoryCard">
       <div class="empty-state">
         <div class="empty-icon"><i class="ph-bold ph-ghost"></i></div>
@@ -396,6 +456,35 @@
   <button class="btn btn-primary" onclick="startFlow('restock')">
     <i class="ph-bold ph-plus-circle"></i> Pedir Stock
   </button>
+</div>
+
+<!-- Private POV Settings & Extrato Modal (hidden from main screen / end client) -->
+<div class="flow-overlay" id="povSettingsModal" style="display:none" onclick="if(event.target===this)closePovSettingsModal()">
+  <div class="flow-sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title"><i class="ph-bold ph-gear"></i> Ajustes &amp; Extrato (Privado)</div>
+      <div class="sheet-sub">Configuração visível apenas para o parceiro</div>
+    </div>
+    <div class="sheet-body">
+      <div style="margin-bottom:16px; padding:12px; border:1px solid var(--border); border-radius:10px;">
+        <label style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:6px;">Margem de Lucro (%)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="povMarginInput" class="form-input" min="0" max="1000" step="0.5" value="0" style="flex:1;">
+          <button class="btn btn-primary" id="btnSaveMargin" onclick="savePovMargin()">Guardar</button>
+        </div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
+          Ajuste a sua % de lucro para calcular o valor de venda ao cliente e o seu extrato.
+        </div>
+      </div>
+      <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">Extrato Financeiro</div>
+      <div id="povExtratoSummary" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; text-align:center;"></div>
+      <div id="povExtratoList" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-ghost" onclick="closePovSettingsModal()">Fechar</button>
+    </div>
+  </div>
 </div>
 
 <!-- Flow Overlay (Bottom Sheet) -->
@@ -563,12 +652,24 @@
       // Success
       _pdv = data;
       _inventory = data.inventory || [];
+      _catalog = data.catalog || [];
+      _orders = data.orders || [];
       _currentPin = pinToTest;
       sessionStorage.setItem('pdv_portal_pin_' + token, _currentPin);
 
+      // Logo do POV
+      const logoImg = document.getElementById('povLogoImg');
+      const logoBox = document.getElementById('povLogoBox');
+      if (data.logo_url && logoImg) {
+        logoImg.src = data.logo_url;
+        logoImg.style.display = 'block';
+        if (logoBox) logoBox.style.display = 'none';
+      }
+
       // Hero
       document.getElementById('storeName').textContent = data.name;
-      document.getElementById('storeMeta').textContent = `Comissão de ${data.commission_rate}% sobre as vendas`;
+      const payLabel = data.payment_mode === 'PREPAID' ? 'Pagamento Antecipado' : 'Pagar Depois (Faturado)';
+      document.getElementById('storeMeta').textContent = `${payLabel} · Comissão ${data.commission_rate || 0}%`;
 
       // Stats
       const totalItems = _inventory.reduce((s, i) => s + i.quantity, 0);
@@ -576,6 +677,9 @@
       document.getElementById('heroItemCount').textContent = totalItems;
       document.getElementById('heroStockVal').textContent  = '€ ' + totalVal.toFixed(2);
 
+      renderCatalog();
+      renderKitSummary();
+      renderOrders();
       renderInventory();
 
       document.getElementById('loadingScreen').style.display = 'none';
@@ -794,6 +898,236 @@
 
   function _esc(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  let _catalog = [];
+  let _orders  = [];
+  let _kitCart = {}; // { productId: qtyPerKit }
+
+  function _getClientUnitPrice(basePrice) {
+    const margin = parseFloat(_pdv?.profit_margin_percent || 0);
+    return Number(basePrice || 0) * (1 + margin / 100);
+  }
+
+  function renderCatalog() {
+    const card = document.getElementById('catalogCard');
+    if (!card) return;
+    if (!_catalog || _catalog.length === 0) {
+      card.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-cube"></i></div><h3>Sem produtos disponíveis</h3><p>Nenhum produto foi associado a este ponto de venda.</p></div>`;
+      return;
+    }
+    card.innerHTML = _catalog.map(p => {
+      const qty = _kitCart[p.id] || 0;
+      const imgHtml = p.image_url
+        ? `<img src="${_esc(p.image_url)}" alt="${_esc(p.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;">`
+        : `<div style="width:48px;height:48px;border-radius:8px;background:var(--bg-elevated,#f3f4f6);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-cube"></i></div>`;
+      const clientPrice = _getClientUnitPrice(p.price);
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            ${imgHtml}
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(p.name)}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted);">€ ${clientPrice.toFixed(2)} / un</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="btn btn-ghost" style="padding:4px 10px;" onclick="updateKitItemQty('${p.id}', -1)">-</button>
+            <span style="min-width:22px;text-align:center;font-weight:700;">${qty}</span>
+            <button class="btn btn-primary" style="padding:4px 10px;" onclick="updateKitItemQty('${p.id}', 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateKitItemQty(productId, delta) {
+    const next = Math.max(0, (_kitCart[productId] || 0) + delta);
+    if (next === 0) delete _kitCart[productId];
+    else _kitCart[productId] = next;
+    renderCatalog();
+    renderKitSummary();
+  }
+
+  function renderKitSummary() {
+    const card = document.getElementById('kitOrderCard');
+    const list = document.getElementById('kitSelectedList');
+    const totalEl = document.getElementById('kitTotalDisplay');
+    if (!card || !list || !totalEl) return;
+
+    const entries = Object.entries(_kitCart);
+    if (entries.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = 'block';
+    const kitQty = Math.max(1, parseInt(document.getElementById('kitQtyInput')?.value || '1', 10));
+    let totalClient = 0;
+
+    list.innerHTML = entries.map(([pid, qtyPerKit]) => {
+      const prod = _catalog.find(p => p.id === pid);
+      if (!prod) return '';
+      const totalUnits = qtyPerKit * kitQty;
+      const lineTotal = _getClientUnitPrice(prod.price) * totalUnits;
+      totalClient += lineTotal;
+      return `<div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+        <span>${_esc(prod.name)} (${qtyPerKit}/kit × ${kitQty} = ${totalUnits} un)</span>
+        <strong>€ ${lineTotal.toFixed(2)}</strong>
+      </div>`;
+    }).join('');
+
+    totalEl.textContent = `€ ${totalClient.toFixed(2)}`;
+  }
+
+  async function submitKitOrder() {
+    const entries = Object.entries(_kitCart);
+    if (entries.length === 0) return showToast('Selecione pelo menos 1 produto para o kit.', 'err');
+
+    const kitQty = parseInt(document.getElementById('kitQtyInput').value || '1', 10);
+    const clientName = document.getElementById('kitClientName').value.trim();
+    const clientContact = document.getElementById('kitClientContact').value.trim();
+    const deliveryDate = document.getElementById('kitDeliveryDate').value;
+    const notes = document.getElementById('kitNotes').value.trim();
+
+    if (!clientName) return showToast('Informe o nome do cliente final.', 'err');
+    if (!deliveryDate) return showToast('Informe a data de entrega.', 'err');
+
+    const items = entries.map(([product_id, quantity_per_kit]) => ({ product_id, quantity_per_kit }));
+    const btn = document.getElementById('btnSubmitKitOrder');
+    btn.disabled = true;
+    btn.textContent = 'A enviar...';
+
+    try {
+      const { data, error } = await _sb.rpc('submit_pov_kit_order', {
+        p_token: token,
+        p_pin: _currentPin,
+        p_items: items,
+        p_kit_quantity: kitQty,
+        p_final_client_name: clientName,
+        p_final_client_contact: clientContact || null,
+        p_delivery_date: deliveryDate,
+        p_notes: notes || null
+      });
+      if (error) throw error;
+      _kitCart = {};
+      document.getElementById('kitClientName').value = '';
+      document.getElementById('kitClientContact').value = '';
+      document.getElementById('kitNotes').value = '';
+      showToast('Pedido enviado com sucesso!', 'ok');
+      await attemptLogin(_currentPin);
+    } catch (err) {
+      console.error(err);
+      showToast('Erro ao enviar pedido: ' + (err.message || 'tente novamente'), 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="ph-bold ph-paper-plane-tilt"></i> Enviar Pedido';
+    }
+  }
+
+  function renderOrders() {
+    const card = document.getElementById('ordersCard');
+    if (!card) return;
+    if (!_orders || _orders.length === 0) {
+      card.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-clock"></i></div><h3>Sem pedidos ainda</h3><p>Os teus pedidos de kits aparecerão aqui com o estado atualizado.</p></div>`;
+      return;
+    }
+    const statusMap = {
+      awaiting_payment: 'Aguardando Pagamento',
+      pending: 'Em Análise',
+      approved: 'Aprovado',
+      in_production: 'Em Produção',
+      shipped: 'Enviado',
+      delivered: 'Entregue',
+      rejected: 'Rejeitado'
+    };
+    card.innerHTML = _orders.map(o => {
+      const st = statusMap[o.status] || o.status;
+      const dt = o.delivery_date ? new Date(o.delivery_date).toLocaleDateString('pt-PT') : '—';
+      return `
+        <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <div style="font-weight:700;font-size:0.9rem;">${_esc(o.final_client_name || 'Pedido')} · ${o.kit_quantity || 1} kit(s)</div>
+            <div style="font-size:0.78rem;color:var(--text-muted);">Entrega: ${dt}</div>
+          </div>
+          <span style="font-size:0.75rem;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--bg-elevated,#f3f4f6);">${_esc(st)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openPovSettingsModal() {
+    document.getElementById('povMarginInput').value = _pdv?.profit_margin_percent ?? 0;
+    renderExtrato();
+    document.getElementById('povSettingsModal').style.display = 'flex';
+  }
+
+  function closePovSettingsModal() {
+    document.getElementById('povSettingsModal').style.display = 'none';
+  }
+
+  async function savePovMargin() {
+    const val = parseFloat(document.getElementById('povMarginInput').value || '0');
+    const btn = document.getElementById('btnSaveMargin');
+    btn.disabled = true;
+    try {
+      const { data, error } = await _sb.rpc('update_pov_margin', {
+        p_token: token,
+        p_pin: _currentPin,
+        p_margin: val
+      });
+      if (error) throw error;
+      _pdv.profit_margin_percent = data.profit_margin_percent;
+      renderCatalog();
+      renderKitSummary();
+      renderExtrato();
+      showToast('Margem atualizada!', 'ok');
+    } catch (err) {
+      console.error(err);
+      showToast('Erro ao guardar margem.', 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderExtrato() {
+    const sumEl = document.getElementById('povExtratoSummary');
+    const listEl = document.getElementById('povExtratoList');
+    if (!sumEl || !listEl) return;
+
+    const totalCost = _orders.reduce((s, o) => s + Number(o.cost_total || 0), 0);
+    const totalProfit = _orders.reduce((s, o) => s + Number(o.pov_estimated_profit || 0), 0);
+    const totalSale = totalCost + totalProfit;
+
+    sumEl.innerHTML = `
+      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:0.7rem;color:var(--text-muted);">Custo</div>
+        <div style="font-weight:700;">€ ${totalCost.toFixed(2)}</div>
+      </div>
+      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:0.7rem;color:var(--text-muted);">Venda Est.</div>
+        <div style="font-weight:700;">€ ${totalSale.toFixed(2)}</div>
+      </div>
+      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:0.7rem;color:var(--text-muted);">Lucro Est.</div>
+        <div style="font-weight:700;color:var(--success,#16a34a);">€ ${totalProfit.toFixed(2)}</div>
+      </div>
+    `;
+
+    if (_orders.length === 0) {
+      listEl.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px;">Sem movimentações no extrato.</div>';
+      return;
+    }
+
+    listEl.innerHTML = _orders.map(o => {
+      const c = Number(o.cost_total || 0);
+      const p = Number(o.pov_estimated_profit || 0);
+      return `
+        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;display:flex;justify-content:space-between;">
+          <span>${_esc(o.final_client_name || 'Pedido')} (${o.pov_margin_percent_snapshot || 0}%)</span>
+          <span>Custo: € ${c.toFixed(2)} · <strong style="color:var(--success,#16a34a);">Lucro: € ${p.toFixed(2)}</strong></span>
+        </div>
+      `;
+    }).join('');
   }
 
   document.addEventListener('DOMContentLoaded', init);

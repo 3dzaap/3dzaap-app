@@ -1070,6 +1070,59 @@ const DB = {
     const { data: urlData } = _sb.storage.from('product_thumbnails').getPublicUrl(path);
     return urlData.publicUrl;
   },
+
+  async uploadPovLogo(file) {
+    if(!_sb) throw new Error('Supabase não inicializado.');
+    if(!_companyId) throw new Error('Sem company_id');
+    const ext = file.name.split('.').pop();
+    const fname = `pov_logo_${Date.now()}_${Math.floor(Math.random()*1000)}.${ext}`;
+    const path = `${_companyId}/${fname}`;
+
+    const { error } = await _sb.storage.from('product_thumbnails').upload(path, file, { upsert: true });
+    if(error) throw error;
+
+    const { data: urlData } = _sb.storage.from('product_thumbnails').getPublicUrl(path);
+    return urlData.publicUrl;
+  },
+
+  async getProductPovVisibility(productId) {
+    await _ensureCompany();
+    const { data, error } = await _sb
+      .from('product_pov_visibility')
+      .select('pov_id')
+      .eq('company_id', _companyId)
+      .eq('product_id', productId);
+    if (error) throw error;
+    return (data || []).map(r => r.pov_id);
+  },
+
+  async setProductPovVisibility(productId, visibilityScope, povIds = []) {
+    await _ensureCompany();
+    const scope = visibilityScope === 'SPECIFIC' ? 'SPECIFIC' : 'ALL';
+    const { error: updErr } = await _sb
+      .from('products')
+      .update({ visibility_scope: scope })
+      .eq('id', productId)
+      .eq('company_id', _companyId);
+    if (updErr) throw updErr;
+
+    const { error: delErr } = await _sb
+      .from('product_pov_visibility')
+      .delete()
+      .eq('product_id', productId)
+      .eq('company_id', _companyId);
+    if (delErr) throw delErr;
+
+    if (scope === 'SPECIFIC' && povIds.length > 0) {
+      const rows = povIds.map(povId => ({
+        company_id: _companyId,
+        product_id: productId,
+        pov_id: povId,
+      }));
+      const { error: insErr } = await _sb.from('product_pov_visibility').insert(rows);
+      if (insErr) throw insErr;
+    }
+  },
 };
 
 // ============================================================
@@ -1316,21 +1369,25 @@ function _mapClientToDB(c) {
 
 function _mapProductFromDB(row) {
   return {
-    id:          row.id,
-    name:        row.name,
-    description: row.description,
-    salePrice:   parseFloat(row.sale_price || 0),
-    config:      row.config || {},
-    createdAt:   row.created_at,
+    id:              row.id,
+    name:            row.name,
+    description:     row.description,
+    salePrice:       parseFloat(row.sale_price || 0),
+    imageUrl:        row.image_url || row.thumbnail_url || null,
+    visibilityScope: row.visibility_scope || 'ALL',
+    config:          row.config || {},
+    createdAt:       row.created_at,
   };
 }
 
 function _mapProductToDB(p) {
   return {
-    name:        p.name,
-    description: p.description || null,
-    sale_price:  parseFloat(p.salePrice) || 0,
-    config:      p.config || {},
+    name:             p.name,
+    description:      p.description || null,
+    sale_price:       parseFloat(p.salePrice) || 0,
+    image_url:        p.imageUrl || null,
+    visibility_scope: p.visibilityScope || 'ALL',
+    config:           p.config || {},
   };
 }
 

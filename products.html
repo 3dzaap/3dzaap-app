@@ -392,6 +392,26 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label">Imagem do Produto (Portal POV)</label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="file" id="prImageFile" class="form-input" accept="image/*" style="flex:1;">
+          <input type="hidden" id="prImageUrl" value="">
+          <img id="prImagePreview" src="" alt="" style="width:42px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border); display:none;">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Disponibilidade no Portal POV</label>
+        <select id="prVisibilityScope" class="form-input" onchange="togglePovSelector()">
+          <option value="ALL">Todos os POVs</option>
+          <option value="SPECIFIC">Apenas POVs selecionados</option>
+        </select>
+        <div id="prPovListWrap" style="display:none; margin-top:8px; max-height:140px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:8px; background:var(--bg-elevated, #f9fafb);">
+          <div id="prPovCheckboxes" style="display:flex; flex-direction:column; gap:6px; font-size:0.85rem;"></div>
+        </div>
+      </div>
+
       <input type="hidden" id="prConfig" value="{}">
 
     </div>
@@ -958,6 +978,40 @@ async function deleteProduct(id) {
   }
 }
 
+function togglePovSelector() {
+  const scope = document.getElementById('prVisibilityScope')?.value || 'ALL';
+  const wrap = document.getElementById('prPovListWrap');
+  if (wrap) wrap.style.display = scope === 'SPECIFIC' ? 'block' : 'none';
+}
+
+async function loadPovsForProductModal(productId) {
+  const container = document.getElementById('prPovCheckboxes');
+  if (!container || typeof _sb === 'undefined') return;
+  container.innerHTML = '<span style="color:var(--text-muted)">A carregar POVs...</span>';
+  try {
+    const companyId = window._session?.companyId;
+    if (!companyId) return;
+    const { data: povs } = await _sb.from('pdvs').select('id, name').eq('company_id', companyId).eq('status', 'active').order('name');
+    let selected = [];
+    if (productId && typeof DB.getProductPovVisibility === 'function') {
+      selected = await DB.getProductPovVisibility(productId);
+    }
+    if (!povs || povs.length === 0) {
+      container.innerHTML = '<span style="color:var(--text-muted)">Nenhum POV ativo cadastrado.</span>';
+      return;
+    }
+    container.innerHTML = povs.map(pov => `
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" name="prPovCheck" value="${pov.id}" ${selected.includes(pov.id) ? 'checked' : ''}>
+        <span>${pov.name}</span>
+      </label>
+    `).join('');
+  } catch (err) {
+    console.error('Erro ao carregar POVs:', err);
+    container.innerHTML = '<span style="color:var(--danger)">Erro ao carregar POVs.</span>';
+  }
+}
+
 function onTechChange() {
   const tech = document.getElementById('prTech').value;
   const lbl = document.getElementById('lblWeight');
@@ -1005,10 +1059,24 @@ function openProductModal(id = null) {
       document.getElementById('prTime').value = cfg.est_print_hours ? formatTime(cfg.est_print_hours) : '';
       document.getElementById('prMaterialId').value = cfg.material_id || '';
       onTechChange();
+      const imgUrl = p.imageUrl || cfg.thumbnail_url || '';
+      document.getElementById('prImageUrl').value = imgUrl;
+      document.getElementById('prImageFile').value = '';
+      const imgPrev = document.getElementById('prImagePreview');
+      if (imgUrl) { imgPrev.src = imgUrl; imgPrev.style.display = 'block'; } else { imgPrev.style.display = 'none'; }
+      document.getElementById('prVisibilityScope').value = p.visibilityScope || 'ALL';
+      togglePovSelector();
+      loadPovsForProductModal(p.id);
     }
   } else {
     title.innerHTML = '<i class="ph-bold ph-folder"></i> Novo Produto';
     btnDel.style.display = 'none';
+    document.getElementById('prImageUrl').value = '';
+    document.getElementById('prImageFile').value = '';
+    document.getElementById('prImagePreview').style.display = 'none';
+    document.getElementById('prVisibilityScope').value = 'ALL';
+    togglePovSelector();
+    loadPovsForProductModal(null);
     document.getElementById('prName').value = '';
     document.getElementById('prPrice').value = '';
     document.getElementById('prDesc').value = '';
@@ -1085,13 +1153,30 @@ async function saveProduct() {
         showToast('<i class="ph-bold ph-cloud-arrow-up"></i> A fazer upload da miniatura...', 'ok');
         const thumbUrl = await DB.uploadProductThumbnail(webpFile);
         payload.config.thumbnail_url = thumbUrl;
+        if (!payload.imageUrl) payload.imageUrl = thumbUrl;
       } catch(err) {
         console.error('Erro 3D:', err);
         showToast('Aviso: Falha ao gerar/upload da miniatura 3D', 'err');
       }
     }
 
+    const imgFile = document.getElementById('prImageFile')?.files?.[0];
+    if (imgFile) {
+      showToast('<i class="ph-bold ph-cloud-arrow-up"></i> A fazer upload da imagem...', 'ok');
+      payload.imageUrl = await DB.uploadProductThumbnail(imgFile);
+    } else if (!payload.imageUrl) {
+      payload.imageUrl = document.getElementById('prImageUrl')?.value || payload.config?.thumbnail_url || null;
+    }
+
+    const visScope = document.getElementById('prVisibilityScope')?.value || 'ALL';
+    payload.visibilityScope = visScope;
+
     const saved = await DB.saveProduct(payload);
+
+    if (typeof DB.setProductPovVisibility === 'function') {
+      const checkedPovs = Array.from(document.querySelectorAll('input[name="prPovCheck"]:checked')).map(el => el.value);
+      await DB.setProductPovVisibility(saved.id, visScope, checkedPovs);
+    }
     if(_editPrId) {
       const idx = products.findIndex(x => x.id === _editPrId);
       if(idx > -1) products[idx] = saved;

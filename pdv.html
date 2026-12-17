@@ -219,6 +219,21 @@
             <option value="sob_pedido">Sob Pedido</option>
           </select>
         </div>
+        <div class="form-group">
+          <label>Regra de Pagamento (Portal)</label>
+          <select id="pdvPaymentMode" class="form-input">
+            <option value="POSTPAID">Pagar Depois (Faturado)</option>
+            <option value="PREPAID">Pagamento Antecipado</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Logo do POV (aparece no portal dele)</label>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <input type="file" id="pdvLogoFile" accept="image/*" class="form-input" style="flex:1;">
+          <input type="hidden" id="pdvLogoUrl" value="">
+          <img id="pdvLogoPreview" src="" alt="" style="width:44px; height:44px; object-fit:contain; border-radius:8px; border:1px solid var(--border); display:none;">
+        </div>
       </div>
     </div>
     <div class="modal-footer" style="justify-content: flex-end; gap: 12px;">
@@ -473,7 +488,7 @@
       const { data: inv, error: err2 } = await _sb.from('pdv_inventory').select('*').eq('company_id', state.company.companyId);
       if (err2) throw err2;
 
-      const { data: reqs, error: err3 } = await _sb.from('pdv_requests').select('*').eq('company_id', state.company.companyId).eq('status', 'pending');
+      const { data: reqs, error: err3 } = await _sb.from('pdv_requests').select('*').eq('company_id', state.company.companyId).neq('status', 'delivered').neq('status', 'rejected').order('created_at', { ascending: false });
       if (err3) throw err3;
 
       state.pdvs = pdvs || [];
@@ -575,20 +590,28 @@
     const name = document.getElementById('pdvName').value.trim();
     if (!name) return alert('Nome é obrigatório');
     
-    const payload = {
-      company_id: state.company.companyId,
-      name,
-      contact: document.getElementById('pdvContact').value,
-      address: document.getElementById('pdvAddress').value,
-      commission_rate: parseFloat(document.getElementById('pdvCommission').value) || 0,
-      settlement_frequency: document.getElementById('pdvSettlementFreq').value
-    };
-
     const btn = document.getElementById('btnSavePdv');
     btn.disabled = true;
     btn.textContent = 'A guardar...';
 
     try {
+      let logoUrl = document.getElementById('pdvLogoUrl').value || null;
+      const logoFile = document.getElementById('pdvLogoFile').files[0];
+      if (logoFile && window.DB && typeof DB.uploadPovLogo === 'function') {
+        logoUrl = await DB.uploadPovLogo(logoFile);
+      }
+
+      const payload = {
+        company_id: state.company.companyId,
+        name,
+        contact: document.getElementById('pdvContact').value,
+        address: document.getElementById('pdvAddress').value,
+        commission_rate: parseFloat(document.getElementById('pdvCommission').value) || 0,
+        settlement_frequency: document.getElementById('pdvSettlementFreq').value,
+        payment_mode: document.getElementById('pdvPaymentMode').value || 'POSTPAID',
+        logo_url: logoUrl
+      };
+
       if (id) {
         await _sb.from('pdvs').update(payload).eq('id', id);
       } else {
@@ -710,6 +733,19 @@
     }).join('');
   }
 
+  async function updateKitOrderStatus(reqId, newStatus) {
+    try {
+      const { error } = await _sb.from('pdv_requests').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', reqId);
+      if (error) throw error;
+      if (window.showToast) showToast('Status do pedido atualizado!', 'ok');
+      await loadData();
+      if (state.currentPdv) renderRequests();
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao atualizar status do pedido.');
+    }
+  }
+
   function renderRequests() {
     const tbody = document.getElementById('reqTableBody');
     const reqs = state.requests.filter(r => r.pdv_id === state.currentPdv.id);
@@ -728,6 +764,37 @@
     }
     
     tbody.innerHTML = reqs.map(r => {
+      if (r.type === 'kit_order') {
+        const payBadge = r.payment_mode_snapshot === 'PREPAID'
+          ? '<span class="badge" style="background:var(--orange-g);color:var(--orange);margin-left:4px;">Antecipado</span>'
+          : '<span class="badge" style="background:var(--bg-elevated,#f3f4f6);margin-left:4px;">Pagar Depois</span>';
+        const itemsList = (r.items || []).map(it =>
+          `<div><strong>${it.total_quantity || it.quantity}x</strong> ${_esc(it.product_name)} (${it.quantity_per_kit || 1}/kit)</div>`
+        ).join('');
+        const dt = r.delivery_date ? new Date(r.delivery_date).toLocaleDateString('pt-PT') : '—';
+        const statuses = [
+          ['awaiting_payment', 'Aguardando Pagamento'],
+          ['pending', 'Em Análise'],
+          ['approved', 'Aprovado'],
+          ['in_production', 'Em Produção'],
+          ['shipped', 'Enviado'],
+          ['delivered', 'Entregue'],
+          ['rejected', 'Rejeitado']
+        ];
+        const opts = statuses.map(([val, lbl]) => `<option value="${val}" ${r.status === val ? 'selected' : ''}>${lbl}</option>`).join('');
+        return `<tr>
+          <td>${new Date(r.created_at).toLocaleDateString('pt-PT')}</td>
+          <td><span class="badge" style="background:var(--green-g,#dcfce7);color:var(--green,#16a34a)">Pedido de Kit</span>${payBadge}</td>
+          <td>
+            <div style="font-size:0.82rem;margin-bottom:4px;"><strong>Cliente:</strong> ${_esc(r.final_client_name || '—')} · <strong>Entrega:</strong> ${dt} · <strong>Kits:</strong> ${r.kit_quantity || 1} · <strong>Valor:</strong> € ${Number(r.cost_total || 0).toFixed(2)}</div>
+            ${itemsList}
+          </td>
+          <td>
+            <select class="form-input" style="padding:4px 8px;font-size:0.8rem;" onchange="updateKitOrderStatus('${r.id}', this.value)">${opts}</select>
+          </td>
+        </tr>`;
+      }
+
       const isSale = r.type === 'sale_report';
       const typeStr = isSale
         ? '<span class="badge" style="background:var(--orange-g);color:var(--orange)">Baixa de Vendas</span>'
@@ -1034,6 +1101,11 @@
     document.getElementById('pdvAddress').value = p.address || '';
     document.getElementById('pdvCommission').value = p.commission_rate ?? 30;
     document.getElementById('pdvSettlementFreq').value = p.settlement_frequency || 'mensal';
+    document.getElementById('pdvPaymentMode').value = p.payment_mode || 'POSTPAID';
+    document.getElementById('pdvLogoUrl').value = p.logo_url || '';
+    document.getElementById('pdvLogoFile').value = '';
+    const prev = document.getElementById('pdvLogoPreview');
+    if (p.logo_url) { prev.src = p.logo_url; prev.style.display = 'block'; } else { prev.style.display = 'none'; }
     document.getElementById('modalPdvTitle').textContent = 'Editar Ponto de Venda';
     closeModal('modalViewPdv');
     document.getElementById('modalNewPdv').style.display = 'flex';
