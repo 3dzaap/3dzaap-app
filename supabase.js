@@ -754,6 +754,31 @@ const DB = {
     return { status: newStatus };
   },
 
+  async markQuoteViewed(shareToken) {
+    if (!shareToken) return;
+    try {
+      const { error: rpcError } = await _sb.rpc('mark_quote_viewed', {
+        p_share_token: shareToken
+      });
+      if (!rpcError) return;
+
+      // Fallback para update direto caso a RPC ainda não exista no DB
+      const { error } = await _sb
+        .from('orders')
+        .update({
+          has_unread_quote_view: true,
+          quote_viewed_at: new Date().toISOString()
+        })
+        .eq('share_token', shareToken);
+
+      if (error && error.code !== 'PGRST204') {
+        console.warn('[3DZAAP] Não foi possível marcar orçamento como visualizado:', error.message);
+      }
+    } catch (e) {
+      console.warn('[3DZAAP] Erro ao marcar orçamento como visualizado:', e);
+    }
+  },
+
   // ── EXPENSES ────────────────────────────────────────────────
 
   async getExpenses() {
@@ -1219,6 +1244,8 @@ function _mapOrderFromDB(row) {
     expiresAt:     row.expires_at,
     isQuote:       row.is_quote || false,
     hasUnreadClientUpdate: row.has_unread_client_update || false,
+    hasUnreadQuoteView:    row.has_unread_quote_view || false,
+    quoteViewedAt:         row.quote_viewed_at || null,
     shippingService: row.shipping_service || '',
     trackingCode:  row.tracking_code || '',
     updatedAt:     row.updated_at,
@@ -1260,6 +1287,8 @@ function _mapOrderToDB(o) {
   if (o.passphrase)   row.passphrase    = o.passphrase;
   if (o.createdAt)    row.created_at    = o.createdAt;
   if (o.hasUnreadClientUpdate !== undefined) row.has_unread_client_update = o.hasUnreadClientUpdate;
+  if (o.hasUnreadQuoteView !== undefined)    row.has_unread_quote_view = o.hasUnreadQuoteView;
+  if (o.quoteViewedAt !== undefined)         row.quote_viewed_at = o.quoteViewedAt;
   if (o.pdvRequestId) row.pdv_request_id = o.pdvRequestId;
   
   return row;

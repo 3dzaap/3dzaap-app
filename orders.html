@@ -970,6 +970,7 @@
           <select id="filterStatus" class="filter-select" onchange="renderOrders()">
             <option value="" data-i18n="orders.filters.status_all">Todos os estados</option>
             <option value="unread" style="color:var(--danger);font-weight:bold">🔴 Atualizações do Cliente</option>
+            <option value="viewed" style="color:#3B82F6;font-weight:bold">🔵 Orçamentos Visualizados</option>
             <option value="orcamento" data-i18n="status.orcamento">Orçamento</option>
             <option value="modelagem" data-i18n="status.modelagem">Modelagem</option>
             <option value="validacao" data-i18n="status.validacao">Validação</option>
@@ -1984,7 +1985,8 @@
 
       let filtered = orders.filter(o => {
         if (sf === 'unread' && !o.hasUnreadClientUpdate) return false;
-        if (sf && sf !== 'unread' && o.status !== sf) return false;
+        if (sf === 'viewed' && !o.hasUnreadQuoteView) return false;
+        if (sf && sf !== 'unread' && sf !== 'viewed' && o.status !== sf) return false;
         if (pf && o.paymentStatus !== pf) return false;
         if (q) {
           const hay = [o.orderNumber, o.clientName, o.clientEmail, o.clientPhone,
@@ -2138,7 +2140,9 @@
           && !!o.dueDate
           && new Date(o.dueDate) < _today;
 
-        const unreadDot = o.hasUnreadClientUpdate ? `<span style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(239,68,68,0.2)" title="Atualização Nova"></span>` : '';
+        const unreadDot = o.hasUnreadClientUpdate
+          ? `<span class="unread-dot" style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(239,68,68,0.2)" title="Atualização Nova"></span>`
+          : (o.hasUnreadQuoteView ? `<span class="unread-dot" style="display:inline-block;width:10px;height:10px;background:#3B82F6;border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(59,130,246,0.25)" title="Orçamento visualizado pelo cliente"></span>` : '');
 
         rows.push(`
       <tr class="ord-row${isOverdue ? ' ord-row--overdue' : ''}" id="row-${o.id}" onclick="toggleExpand('${o.id}')">
@@ -2225,7 +2229,7 @@
 
           return `<div class="mob-ord-card${isOverdue ? ' mob-ord-card--overdue' : ''}" id="mc-${o.id}">
         <div class="mob-ord-top">
-          <span class="mob-ord-num">${o.hasUnreadClientUpdate ? `<span class="unread-dot-mob" style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(239,68,68,0.2)" title="Atualização Nova"></span>` : ''}${escH(o.orderNumber || '—')}</span>
+          <span class="mob-ord-num">${o.hasUnreadClientUpdate ? `<span class="unread-dot-mob" style="display:inline-block;width:10px;height:10px;background:var(--danger);border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(239,68,68,0.2)" title="Atualização Nova"></span>` : (o.hasUnreadQuoteView ? `<span class="unread-dot-mob" style="display:inline-block;width:10px;height:10px;background:#3B82F6;border-radius:50%;margin-right:6px;box-shadow:0 0 0 2px rgba(59,130,246,0.25)" title="Orçamento visualizado pelo cliente"></span>` : '')}${escH(o.orderNumber || '—')}</span>
           <div style="text-align:right">
             <div class="mob-ord-total">${fmtCurrency(grand)}</div>
             <div style="font-size:.65rem;color:var(--blue);font-weight:800;margin-top:2px">${grandWeight > 0 ? grandWeight.toFixed(1).replace('.0', '') + finalUnit : ''}</div>
@@ -2283,8 +2287,9 @@
 
     async function clearUnread(id) {
       const order = orders.find(o => String(o.id) === String(id));
-      if (order && order.hasUnreadClientUpdate) {
+      if (order && (order.hasUnreadClientUpdate || order.hasUnreadQuoteView)) {
         order.hasUnreadClientUpdate = false;
+        order.hasUnreadQuoteView = false;
         
         // Remove the dot from the UI immediately to prevent full render
         const row = document.getElementById('row-' + id);

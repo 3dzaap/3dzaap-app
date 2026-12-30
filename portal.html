@@ -1193,6 +1193,11 @@
     }
 
     function renderPortal() {
+      // Registra visualização do orçamento (não-bloqueante)
+      if (_order && _token && (_order.isQuote || _order.status === 'orcamento' || _order.status === 'validacao')) {
+        DB.markQuoteViewed(_token);
+      }
+
       // Overrides currency formatting based on client country
       window._clientCountry = _order.config ? _order.config.clientCountry : null;
 
