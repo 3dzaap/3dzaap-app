@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
-    /* Aplica o tema antes do render para evitar flash */
     (function(){
       var t = localStorage.getItem('3dzaap_theme') || 'light';
       document.documentElement.setAttribute('data-theme', t);
@@ -18,26 +17,35 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="shared.css">
   <style>
-    /* ── Portal app wrapper ──── portal is mobile-first, centred on desktop ── */
-    .portal-app { 
-      position: relative; z-index: 1; 
-      min-height: 100vh; display: flex; flex-direction: column; 
-      max-width: 520px; margin: 0 auto; padding: 0 0 88px; 
+    :root {
+      --portal-max: 1200px;
+      --bottom-nav-h: 68px;
     }
 
+    /* ── Portal App Wrapper ── */
+    .portal-app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: var(--portal-max);
+      margin: 0 auto;
+      padding: 0 16px 150px;
+    }
 
-    /* ── Loading ─────────────────────────────── */
+    /* ── Loading Screen ── */
     #loadingScreen {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: var(--bg-page);
       gap: 16px;
     }
-    .loader-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .loader-logo .b3d { font-size: 1.8rem; font-weight: 900; color: var(--dark); }
-    .loader-logo .bzp { font-size: 1.8rem; font-weight: 900; color: var(--blue); }
-    .loader-spinner { 
-      width: 44px; height: 44px; border-radius: 50%;
+    .loader-logo { display: flex; align-items: center; gap: 2px; margin-bottom: 4px; }
+    .loader-logo .b3d { font-size: 2rem; font-weight: 900; color: var(--blue); }
+    .loader-logo .bzp { font-size: 2rem; font-weight: 900; color: var(--orange); }
+    .loader-spinner {
+      width: 42px; height: 42px; border-radius: 50%;
       border: 3px solid var(--bdark);
       border-top-color: var(--blue);
       animation: spin 0.8s linear infinite;
@@ -45,278 +53,526 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .loader-text { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
 
-    /* ── Header ──────────────────────────────── */
+    /* ── Top Header ── */
     .portal-header {
-      padding: 16px 20px 0;
-      display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
     }
     .brand-bar {
-      display: flex; align-items: center; gap: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-    .brand-bar .logo-box {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: var(--blue);
-      display: flex; align-items: center; justify-content: center;
+    .brand-logo-img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
     }
-    .brand-bar .logo-box i { color: white; font-size: 1.1rem; }
-    .brand-bar .brand-name { font-weight: 800; font-size: 1rem; color: var(--dark); }
-    .brand-bar .brand-name span { color: var(--blue); }
-    .brand-bar .partner-badge {
+    .brand-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .brand-name {
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .brand-name .b3d { color: var(--blue); }
+    .brand-name .bzp { color: var(--orange); }
+    .partner-badge {
       background: rgba(34,197,94,0.12);
       color: var(--success);
       border: 1px solid rgba(34,197,94,0.3);
-      padding: 4px 10px; border-radius: 20px;
-      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
     }
-    .theme-toggle {
-      margin-left: auto;
+    .store-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--dark);
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
       background: var(--bg-hover);
-      border: none;
-      width: 34px; height: 34px;
+      border: 1px solid var(--border);
+      width: 36px; height: 36px;
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       color: var(--dark);
       cursor: pointer;
       transition: all 0.2s;
     }
+    .icon-btn:hover { background: var(--bg-hover-s); }
 
-    /* Hero Card — extends shared .card ─────────── */
-    .hero-card {
-      margin-top: 12px;
-      padding: 20px;
-      /* background/border/radius/shadow/blur come from .card class */
-    }
-    .hero-card .store-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
-    .hero-card .store-name { font-size: 1.5rem; font-weight: 800; color: var(--dark); margin-bottom: 4px; }
-    .hero-card .store-meta { font-size: 0.82rem; color: var(--subtle); }
-    .hero-stats {
-      display: grid; grid-template-columns: 1fr 1fr;
-      gap: 12px; margin-top: 16px;
-    }
-    .hero-stat {
-      background: var(--bg-hover);
-      border: 1px solid var(--border);
-      border-radius: var(--r);
-      padding: 12px;
-    }
-    .hero-stat .stat-val { font-size: 1.4rem; font-weight: 800; color: var(--dark); font-family: var(--mono); }
-    .hero-stat .stat-lbl { font-size: 0.72rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
-
-    /* ── Section ─────────────────────────────── */
-    .portal-section { padding: 20px 20px 0; }
-    .portal-section-title {
-      font-size: 0.72rem; font-weight: 800; color: var(--subtle);
-      letter-spacing: 0.1em; text-transform: uppercase;
-      margin-bottom: 12px;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .portal-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-    /* ── Item rows ───────────────────────────── */
-    .item-row {
-      display: flex; align-items: center; gap: 14px;
-      padding: 14px 16px;
+    /* ── Desktop Top Tabs ── */
+    .portal-tabs {
+      display: none;
+      gap: 6px;
+      padding: 12px 0 0;
       border-bottom: 1px solid var(--border);
-      transition: background 0.2s;
+      margin-bottom: 18px;
     }
-    .item-row:last-child { border-bottom: none; }
-    .item-icon {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: var(--bg-hover);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      border-radius: 10px 10px 0 0;
+      transition: all 0.2s;
+      margin-bottom: -1px;
     }
-    .item-icon i { color: var(--subtle); font-size: 1.1rem; }
-    .item-icon.active { background: var(--blue-g); }
-    .item-icon.active i { color: var(--blue); }
-    
-    .item-info { flex: 1; min-width: 0; }
-    .item-name { font-weight: 700; font-size: 0.9rem; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .item-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
-    
-    .item-badge {
-      background: var(--blue-g);
+    .tab-btn:hover { color: var(--dark); background: var(--bg-hover); }
+    .tab-btn.active {
       color: var(--blue);
-      border: 1px solid var(--blue);
-      padding: 4px 12px; border-radius: 20px;
-      font-weight: 800; font-size: 0.8rem;
-      white-space: nowrap; flex-shrink: 0;
+      border-bottom-color: var(--blue);
+      background: var(--blue-g);
     }
 
-    /* ── Qty stepper ─────────────────────────── */
-    .qty-stepper {
-      display: flex; align-items: center; gap: 0;
-      background: var(--bg-input);
-      border-radius: 30px;
-      border: 1.5px solid var(--bdark);
-      overflow: hidden;
-      flex-shrink: 0;
+    /* ── Mobile Bottom Navigation ── */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 120;
+      height: var(--bottom-nav-h);
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
     }
-    .qty-btn {
-      width: 34px; height: 34px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.1rem; font-weight: 700;
-      color: var(--dark); background: none; border: none; cursor: pointer;
+    .bnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+    .bnav-btn i { font-size: 1.25rem; }
+    .bnav-btn.active { color: var(--blue); }
+
+    /* ── Tab Panels ── */
+    .tab-panel { display: none; padding-top: 16px; }
+    .tab-panel.active { display: block; }
+
+    /* ── Catalog Toolbar ── */
+    .catalog-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+    }
+    .search-box i {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-input);
+      background: var(--bg-input);
+      color: var(--dark);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--blue); }
+
+    .client-mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--dark);
+      cursor: pointer;
       user-select: none;
     }
-    .qty-btn:active { background: var(--bg-hover); }
-    .qty-val {
-      min-width: 28px; text-align: center;
-      font-weight: 800; font-size: 0.95rem; color: var(--dark);
+    .switch-track {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--bdark);
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
     }
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+    .client-mode-toggle.on .switch-track { background: var(--success); }
+    .client-mode-toggle.on .switch-track::after { transform: translateX(16px); }
 
-    /* ── PIN Screen ──────────────────────────── */
-    .pin-screen {
-      position: fixed; inset: 0; z-index: 2000;
-      background: var(--bg-page); display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 20px;
+    /* ── Product Grid (Visual 4:3 Cards) ── */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
-    .pin-title { font-size: 1.4rem; font-weight: 900; color: var(--dark); margin-bottom: 8px; text-align: center; }
-    .pin-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 30px; text-align: center; max-width: 280px; }
-    
-    .pin-display { display: flex; gap: 14px; margin-bottom: 40px; }
-    .pin-dot { 
-      width: 18px; height: 18px; border-radius: 50%; 
-      background: var(--bdark); border: 2px solid var(--bdark); 
-      transition: all 0.18s;
-    }
-    .pin-dot.active { background: var(--blue); border-color: var(--blue); transform: scale(1.15); }
-    .pin-dot.error  { background: var(--danger); border-color: var(--danger); }
-
-    .pin-pad {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 280px; width: 100%;
-    }
-    .pin-key {
-      background: var(--bg-card); 
-      backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm);
-      border: 1.5px solid var(--bdark);
-      border-radius: 50%; width: 68px; height: 68px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.5rem; font-weight: 800; color: var(--dark);
-      cursor: pointer; -webkit-tap-highlight-color: transparent;
-      transition: background 0.15s;
-    }
-    .pin-key:active { background: var(--bg-hover-s); }
-    .pin-key.ghost  { background: transparent; border: none; }
-    
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .shake { animation: shake 0.4s ease; }
-
-    /* ── Floating action bar ────────────────── */
-    /* Uses shared.css .btn + .btn-primary / .btn-orange */
-    .fab-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
-      padding: 10px 16px 16px;
+    .product-card {
       background: var(--bg-card);
-      backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-      border-top: 1.5px solid var(--border);
-      box-shadow: 0 -4px 24px rgba(0,0,0,0.10);
-      display: flex; gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s, border-color 0.2s;
     }
-    .fab-bar .btn { flex: 1; justify-content: center; }
+    .product-card:hover { border-color: var(--blue); }
+    .product-card.in-cart { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-g); }
 
-    /* ── Desktop: contenção do portal numa coluna centrada ── */
-    @media (min-width: 600px) {
-      .portal-app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
-
-      /* Barra fixa centrada com largura máxima do portal */
-      .fab-bar {
-        left: 50%; right: auto;
-        width: 520px;
-        transform: translateX(-50%);
-        border-left: 1px solid var(--border);
-        border-right: 1px solid var(--border);
-      }
-      .fab-bar .btn {
-        flex: 1;
-      }
-
-      /* Bottom sheet também fica centrada */
-      .flow-sheet { width: 100%; max-width: 520px; margin: 0 auto; border-radius: 20px 20px 0 0; }
+    .product-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-hover);
+      overflow: hidden;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-
-    /* ── Desktop Web (telas >= 900px): expande o layout mantendo o mobile intacto ── */
-    @media (min-width: 900px) {
-      .portal-app {
-        max-width: 1120px;
-        border-left: none;
-        border-right: none;
-        padding: 0 24px 96px;
-      }
-
-      .portal-header {
-        padding: 24px 20px 0;
-      }
-
-      .hero-card {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        padding: 24px 28px;
-      }
-      .hero-card .store-name { font-size: 1.85rem; }
-      .hero-stats {
-        margin-top: 0;
-        min-width: 380px;
-      }
-
-      #catalogCard {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      #catalogCard .item-row {
-        border-bottom: 1px solid var(--border);
-      }
-      #catalogCard .item-row:nth-child(odd) {
-        border-right: 1px solid var(--border);
-      }
-
-      .fab-bar {
-        width: 100%;
-        max-width: 1120px;
-        border-left: none;
-        border-right: none;
-        padding: 12px 44px;
-        justify-content: flex-end;
-      }
-      .fab-bar .btn {
-        flex: 0 1 260px;
-      }
-
-      /* Modais / flow sheets centralizados no desktop */
-      .flow-overlay {
-        justify-content: center;
-        align-items: center;
-        padding: 24px;
-      }
-      .flow-sheet {
-        max-width: 600px;
-        max-height: 82vh;
-        border-radius: 20px;
-      }
-      .sheet-handle { display: none; }
+    .product-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s;
+    }
+    .product-media:hover img { transform: scale(1.04); }
+    .product-media .no-img {
+      font-size: 2.2rem;
+      color: var(--subtle);
+    }
+    .product-qty-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
     }
 
-    @media (min-width: 1280px) {
-      #catalogCard {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      #catalogCard .item-row:nth-child(odd) {
-        border-right: none;
-      }
-      #catalogCard .item-row:not(:nth-child(3n)) {
-        border-right: 1px solid var(--border);
-      }
+    .product-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 6px;
+    }
+    .product-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--dark);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.4em;
+      line-height: 1.2;
+    }
+    .product-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .product-price-row {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .product-pvp {
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--blue);
+    }
+    .product-cost-note {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .product-actions {
+      margin-top: 6px;
+    }
+    .btn-add-full {
+      width: 100%;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+    .card-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--blue-g);
+      border: 1.5px solid var(--blue);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .card-stepper button {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .card-stepper span {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--dark);
+      font-family: var(--mono);
     }
 
-    /* ── Flow overlay ────────────────────────── */
+    /* ── Sticky Kit Bar ── */
+    .kit-sticky-bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(var(--bottom-nav-h) + 10px);
+      z-index: 110;
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1.5px solid var(--blue);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.22);
+    }
+    .kit-sticky-bar.visible { display: flex; }
+    .kit-bar-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kit-bar-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    .kit-bar-total { font-size: 1.05rem; font-weight: 900; color: var(--dark); font-family: var(--mono); }
+
+    /* ── Filters / Chips ── */
+    .filter-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+    }
+    .chip-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    /* ── Orders Cards ── */
+    .orders-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .order-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .order-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .order-client { font-weight: 800; font-size: 1rem; color: var(--dark); }
+    .order-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+      background: var(--bg-hover);
+      color: var(--dark);
+    }
+    .status-pending { background: rgba(245,158,11,0.15); color: #d97706; }
+    .status-approved { background: rgba(59,130,246,0.15); color: var(--blue); }
+    .status-in_production { background: rgba(249,115,22,0.15); color: var(--orange); }
+    .status-shipped, .status-delivered { background: rgba(34,197,94,0.15); color: var(--success); }
+    .status-rejected { background: rgba(239,68,68,0.15); color: var(--danger); }
+    .order-finance {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    /* ── Reports KPIs ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.4rem; font-weight: 900; font-family: var(--mono); color: var(--dark); margin-top: 4px; }
+    .kpi-value.profit { color: var(--success); }
+
+    .report-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .section-card h3 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--dark);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Commission Panel ── */
+    .commission-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .sim-box {
+      background: var(--bg-hover);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    .sim-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .sim-val { font-size: 1.05rem; font-weight: 800; font-family: var(--mono); margin-top: 3px; color: var(--dark); }
+
+    /* ── Empty State ── */
+    .empty-state { text-align: center; padding: 40px 24px; color: var(--muted); grid-column: 1 / -1; }
+    .empty-state .empty-icon {
+      width: 60px; height: 60px; border-radius: 18px;
+      background: var(--bg-hover);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+    }
+    .empty-state .empty-icon i { font-size: 1.7rem; color: var(--subtle); }
+    .empty-state h3 { font-size: 1rem; font-weight: 700; color: var(--dark); margin-bottom: 6px; }
+    .empty-state p { font-size: 0.82rem; }
+
+    /* ── Modals / Lightbox ── */
     .flow-overlay {
-      position: fixed; inset: 0; z-index: 200;
+      position: fixed; inset: 0; z-index: 250;
       background: var(--bg-overlay);
       display: flex; flex-direction: column; justify-content: flex-end;
       animation: fade-in 0.2s var(--ease);
@@ -324,80 +580,100 @@
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     .flow-sheet {
       background: var(--bg-card);
-      border-radius: 28px 28px 0 0;
-      max-height: 85vh;
-      display: flex; flex-direction: column;
-      animation: slide-up 0.35s var(--ease);
-      box-shadow: 0 -12px 48px rgba(0,0,0,0.2);
+      border-radius: 24px 24px 0 0;
+      max-height: 88vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -12px 48px rgba(0,0,0,0.25);
     }
-    @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .sheet-handle {
-      width: 40px; height: 4px;
-      background: var(--border);
-      border-radius: 2px;
-      margin: 12px auto 0;
-    }
-    .sheet-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-    }
+    .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
+    .sheet-header { padding: 16px 20px; border-bottom: 1px solid var(--border); }
     .sheet-title { font-size: 1.1rem; font-weight: 800; color: var(--dark); }
-    .sheet-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
-    .sheet-body { flex: 1; overflow-y: auto; padding: 8px 0; }
-    .sheet-footer {
-      padding: 10px 16px 16px;
-      border-top: 1px solid var(--border);
-      display: flex; gap: 10px;
-    }
+    .sheet-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .sheet-footer { padding: 12px 20px 18px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
     .sheet-footer .btn { flex: 1; justify-content: center; }
 
-    /* ── Empty state ─────────────────────────── */
-    .empty-state { text-align: center; padding: 40px 24px; color: var(--muted); }
-    .empty-state .empty-icon {
-      width: 64px; height: 64px; border-radius: 20px;
-      background: var(--bg-hover);
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 16px;
-    }
-    .empty-state .empty-icon i { font-size: 1.8rem; color: var(--subtle); }
-    .empty-state h3 { font-size: 1rem; font-weight: 700; color: var(--dark); margin-bottom: 6px; }
-    .empty-state p { font-size: 0.82rem; line-height: 1.5; }
-
-    /* ── Edit qty modal ──────────────────────── */
-    .edit-qty-overlay {
-      position: fixed; inset: 0; z-index: 300;
-      background: var(--bg-overlay);
-      display: flex; align-items: center; justify-content: center;
+    .lightbox-overlay {
+      position: fixed; inset: 0; z-index: 400;
+      background: rgba(0,0,0,0.88);
+      display: none; align-items: center; justify-content: center;
       padding: 20px;
+      cursor: zoom-out;
     }
-    .edit-qty-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 28px 24px;
-      width: 100%; max-width: 380px;
-      box-shadow: var(--sh-lg);
+    .lightbox-overlay.open { display: flex; }
+    .lightbox-overlay img {
+      max-width: 92vw; max-height: 86vh;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
     }
-    .edit-qty-card h3 { font-size: 1rem; font-weight: 800; color: var(--dark); margin-bottom: 4px; }
-    .edit-qty-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 20px; }
-    .edit-qty-card label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
-    .edit-qty-card input[type=number] {
-      width: 100%; padding: 14px 16px;
-      border: 2px solid var(--border-input); border-radius: 14px;
-      font-family: var(--mono); font-size: 1.5rem; font-weight: 800; color: var(--dark);
-      text-align: center; background: var(--bg-input);
-      outline: none; margin-bottom: 20px;
+
+    /* ── PIN Screen ── */
+    .pin-screen {
+      position: fixed; inset: 0; z-index: 2000;
+      background: var(--bg-page); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px;
     }
-    .edit-qty-card input[type=number]:focus { border-color: var(--blue); }
-    .edit-qty-btns { display: flex; gap: 10px; }
-    .edit-qty-btns .btn { flex: 1; justify-content: center; }
-    
-    /* ── Pending badge ───────────────────────── */
-    .pending-pill {
-      background: var(--orange);
-      color: white;
-      padding: 4px 12px; border-radius: 20px;
-      font-size: 0.72rem; font-weight: 800;
+    .pin-title { font-size: 1.4rem; font-weight: 900; color: var(--dark); margin-bottom: 8px; text-align: center; }
+    .pin-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 30px; text-align: center; max-width: 280px; }
+    .pin-display { display: flex; gap: 14px; margin-bottom: 40px; }
+    .pin-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--bdark); border: 2px solid var(--bdark); transition: all 0.18s; }
+    .pin-dot.active { background: var(--blue); border-color: var(--blue); transform: scale(1.15); }
+    .pin-dot.error { background: var(--danger); border-color: var(--danger); }
+    .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 280px; width: 100%; }
+    .pin-key {
+      background: var(--bg-card); border: 1.5px solid var(--bdark);
+      border-radius: 50%; width: 68px; height: 68px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 800; color: var(--dark);
+      cursor: pointer;
+    }
+    .pin-key:active { background: var(--bg-hover-s); }
+    .pin-key.ghost { background: transparent; border: none; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)} }
+    .shake { animation: shake 0.4s ease; }
+
+    /* ── Desktop (Web) >= 900px ── */
+    @media (min-width: 900px) {
+      .portal-app { padding: 0 28px 110px; }
+      .portal-tabs { display: flex; }
+      .bottom-nav { display: none; }
+
+      .catalog-toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .search-box { max-width: 420px; }
+
+      .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .kit-sticky-bar {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        width: calc(100% - 56px);
+        max-width: calc(var(--portal-max) - 56px);
+        bottom: 16px;
+        padding: 14px 22px;
+      }
+
+      .orders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .report-split { grid-template-columns: 1fr 1.2fr; }
+      .commission-grid { grid-template-columns: 1.2fr 0.8fr; }
+
+      .flow-overlay { justify-content: center; align-items: center; padding: 24px; }
+      .flow-sheet { max-width: 580px; max-height: 85vh; border-radius: 20px; }
+      .sheet-handle { display: none; }
+    }
+
+    @media (min-width: 1280px) {
+      .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -412,7 +688,7 @@
   <div class="loader-text">A carregar o teu portal...</div>
 </div>
 
-<!-- Animated BG (shared.css .bg + .o1 + .o2) -->
+<!-- Animated BG -->
 <div class="bg"></div>
 <div class="orb o1"></div>
 <div class="orb o2"></div>
@@ -421,191 +697,238 @@
 <div class="portal-app" id="app" style="display:none">
 
   <!-- Header -->
-  <div class="portal-header">
+  <header class="portal-header">
     <div class="brand-bar">
-      <div class="logo-box" id="povLogoBox"><i class="ph-bold ph-storefront"></i></div>
-      <img id="povLogoImg" src="" alt="Logo POV" style="display:none; height:36px; max-width:120px; object-fit:contain; border-radius:8px;">
-      <div class="brand-name">3DZ<span>AAP</span></div>
-      <div class="partner-badge">Parceiro</div>
-      <button class="theme-toggle" onclick="openPovSettingsModal()" title="Ajustes e Extrato (Privado)" style="margin-right:6px;">
-        <i class="ph-bold ph-gear"></i>
-      </button>
-      <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">
+      <img id="povLogoImg" class="brand-logo-img" src="logo.jpg" alt="3DZAAP" onerror="this.src='logo.jpg'">
+      <div class="brand-title-wrap">
+        <div class="brand-name"><span class="b3d">3D</span><span class="bzp">ZAAP</span></div>
+        <span class="partner-badge">Parceiro</span>
+        <span class="store-pill" id="storeName">—</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Alternar tema">
         <i class="ph-bold ph-moon"></i>
       </button>
     </div>
+  </header>
 
-    <!-- Hero Card — uses shared.css .card as base -->
-    <div class="hero-card card" style="animation:none;margin-top:12px;">
-      <div class="store-label">O teu ponto de venda</div>
-      <div class="store-name" id="storeName">—</div>
-      <div class="store-meta" id="storeMeta">Comissão de 0% sobre as vendas</div>
-      <div class="hero-stats">
-        <div class="hero-stat">
-          <div class="stat-val" id="heroItemCount">—</div>
-          <div class="stat-lbl">Artigos em Loja</div>
+  <!-- Desktop Navigation Tabs -->
+  <nav class="portal-tabs" aria-label="Navegação do portal">
+    <button class="tab-btn active" data-tab="catalog" onclick="switchTab('catalog')">
+      <i class="ph-bold ph-shopping-bag"></i> Catálogo &amp; Kit
+    </button>
+    <button class="tab-btn" data-tab="orders" onclick="switchTab('orders')">
+      <i class="ph-bold ph-package"></i> Pedidos
+    </button>
+    <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">
+      <i class="ph-bold ph-chart-line-up"></i> Relatórios
+    </button>
+    <button class="tab-btn" data-tab="commissions" onclick="switchTab('commissions')">
+      <i class="ph-bold ph-percent"></i> Comissões
+    </button>
+  </nav>
+
+  <!-- TAB 1: CATÁLOGO & KIT -->
+  <section class="tab-panel active" id="tab-catalog">
+    <div class="catalog-toolbar">
+      <div class="search-box">
+        <i class="ph-bold ph-magnifying-glass"></i>
+        <input type="text" id="catalogSearch" placeholder="Buscar produto..." oninput="renderCatalog()">
+      </div>
+      <div class="client-mode-toggle on" id="clientModeToggle" onclick="toggleClientMode()">
+        <span><i class="ph-bold ph-eye"></i> Modo Cliente: <strong id="clientModeLabel">ON</strong></span>
+        <div class="switch-track"></div>
+      </div>
+      <button class="btn btn-primary" onclick="exportCatalogMenuPdf()" style="white-space:nowrap;">
+        <i class="ph-bold ph-file-pdf"></i> Gerar PDF (Menu)
+      </button>
+    </div>
+
+    <div class="product-grid" id="catalogGrid"></div>
+  </section>
+
+  <!-- TAB 2: PEDIDOS -->
+  <section class="tab-panel" id="tab-orders">
+    <div class="filter-chips" id="orderFilterChips">
+      <button class="chip-btn active" data-filter="all" onclick="setOrderFilter('all')">Todos</button>
+      <button class="chip-btn" data-filter="pending" onclick="setOrderFilter('pending')">Em Análise</button>
+      <button class="chip-btn" data-filter="approved" onclick="setOrderFilter('approved')">Aprovados</button>
+      <button class="chip-btn" data-filter="in_production" onclick="setOrderFilter('in_production')">Em Produção</button>
+      <button class="chip-btn" data-filter="shipped" onclick="setOrderFilter('shipped')">Enviados</button>
+      <button class="chip-btn" data-filter="delivered" onclick="setOrderFilter('delivered')">Entregues</button>
+    </div>
+    <div class="orders-grid" id="ordersGrid"></div>
+  </section>
+
+  <!-- TAB 3: RELATÓRIOS -->
+  <section class="tab-panel" id="tab-reports">
+    <div class="filter-chips" id="reportPeriodChips">
+      <button class="chip-btn" data-period="7" onclick="setReportPeriod('7')">7 dias</button>
+      <button class="chip-btn active" data-period="30" onclick="setReportPeriod('30')">30 dias</button>
+      <button class="chip-btn" data-period="90" onclick="setReportPeriod('90')">90 dias</button>
+      <button class="chip-btn" data-period="all" onclick="setReportPeriod('all')">Tudo</button>
+    </div>
+    <div class="kpi-grid" id="reportKpis"></div>
+    <div class="report-split">
+      <div class="section-card">
+        <h3><i class="ph-bold ph-trophy"></i> Produtos mais pedidos</h3>
+        <div id="topProductsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+      <div class="section-card">
+        <h3><i class="ph-bold ph-receipt"></i> Extrato de Vendas &amp; Lucros</h3>
+        <div id="extratoList" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: COMISSÕES -->
+  <section class="tab-panel" id="tab-commissions">
+    <div class="commission-grid">
+      <div class="section-card">
+        <h3><i class="ph-bold ph-sliders-horizontal"></i> Configurar Margem de Lucro (%)</h3>
+        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">
+          Define a percentagem adicionada ao custo dos produtos para calcular o preço de venda ao cliente final (PVP).
+        </p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <input type="range" id="marginSlider" min="0" max="200" step="1" value="0" style="flex:1;" oninput="syncMarginInputs('slider')">
+          <input type="number" id="povMarginInput" class="form-input" min="0" max="1000" step="0.5" value="0" style="width:96px;text-align:center;font-family:var(--mono);font-weight:800;" oninput="syncMarginInputs('number')">
+          <span style="font-weight:800;">%</span>
         </div>
-        <div class="hero-stat">
-          <div class="stat-val" id="heroStockVal">—</div>
-          <div class="stat-lbl">Valor PVP Total</div>
+        <button class="btn btn-primary" id="btnSaveMargin" onclick="savePovMargin()">
+          <i class="ph-bold ph-floppy-disk"></i> Guardar Margem
+        </button>
+
+        <div class="sim-box">
+          <div>
+            <div class="sim-lbl">Custo Exemplo</div>
+            <div class="sim-val">€ 10.00</div>
+          </div>
+          <div>
+            <div class="sim-lbl">Preço ao Cliente (PVP)</div>
+            <div class="sim-val" id="simPvp" style="color:var(--blue);">€ 10.00</div>
+          </div>
+          <div>
+            <div class="sim-lbl">Seu Lucro</div>
+            <div class="sim-val" id="simProfit" style="color:var(--success);">€ 0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h3><i class="ph-bold ph-storefront"></i> Dados do Parceiro</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:0.88rem;">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);">Ponto de Venda</span>
+            <strong id="infoStoreName">—</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+            <span style="color:var(--muted);">Modalidade</span>
+            <strong id="infoPaymentMode">—</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;">
+            <span style="color:var(--muted);">Comissão Base</span>
+            <strong id="infoBaseCommission">0%</strong>
+          </div>
         </div>
       </div>
     </div>
+  </section>
+
+</div><!-- /.portal-app -->
+
+<!-- Sticky Kit Bar (only on catalog tab when cart has items) -->
+<div class="kit-sticky-bar" id="kitStickyBar">
+  <div class="kit-bar-info">
+    <span class="kit-bar-label" id="kitBarCount">0 itens no kit</span>
+    <span class="kit-bar-total" id="kitBarTotal">€ 0.00</span>
   </div>
+  <button class="btn btn-primary" onclick="openKitModal()">
+    <i class="ph-bold ph-shopping-cart-simple"></i> Ver Kit &amp; Enviar
+  </button>
+</div>
 
-  <!-- Inventory Section -->
-  <div class="portal-section" style="margin-top: 20px;">
-    <div class="portal-section-title"><i class="ph-bold ph-package"></i> Catálogo &amp; Montar Kit</div>
-    <div class="card" id="catalogCard" style="margin-bottom:16px;">
-      <div class="empty-state">
-        <div class="empty-icon"><i class="ph-bold ph-cube"></i></div>
-        <h3>Sem produtos disponíveis</h3>
-        <p>Nenhum produto foi associado a este ponto de venda.</p>
-      </div>
+<!-- Mobile Bottom Navigation -->
+<nav class="bottom-nav" id="bottomNav" style="display:none;">
+  <button class="bnav-btn active" data-tab="catalog" onclick="switchTab('catalog')">
+    <i class="ph-bold ph-shopping-bag"></i>
+    <span>Catálogo</span>
+  </button>
+  <button class="bnav-btn" data-tab="orders" onclick="switchTab('orders')">
+    <i class="ph-bold ph-package"></i>
+    <span>Pedidos</span>
+  </button>
+  <button class="bnav-btn" data-tab="reports" onclick="switchTab('reports')">
+    <i class="ph-bold ph-chart-line-up"></i>
+    <span>Relatórios</span>
+  </button>
+  <button class="bnav-btn" data-tab="commissions" onclick="switchTab('commissions')">
+    <i class="ph-bold ph-percent"></i>
+    <span>Comissões</span>
+  </button>
+</nav>
+
+<!-- Kit Checkout Modal -->
+<div class="flow-overlay" id="kitModal" style="display:none" onclick="if(event.target===this)closeKitModal()">
+  <div class="flow-sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title"><i class="ph-bold ph-package"></i> Resumo do Kit &amp; Pedido</div>
+      <div class="sheet-sub">Confirma os itens e preenche os dados do cliente final</div>
     </div>
-
-    <div class="card" id="kitOrderCard" style="display:none; padding:16px; margin-bottom:20px;">
-      <div style="font-weight:700; font-size:1rem; margin-bottom:12px;">Resumo do Pedido de Kits</div>
-      <div id="kitSelectedList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+    <div class="sheet-body">
+      <div id="kitSelectedList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div>
-          <label style="font-size:0.8rem; color:var(--text-muted);">Quantidade de Kits *</label>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;">Quantidade de Kits *</label>
           <input type="number" id="kitQtyInput" class="form-input" value="1" min="1" oninput="renderKitSummary()">
         </div>
         <div>
-          <label style="font-size:0.8rem; color:var(--text-muted);">Data de Entrega *</label>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;">Data de Entrega *</label>
           <input type="date" id="kitDeliveryDate" class="form-input">
         </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
         <div>
-          <label style="font-size:0.8rem; color:var(--text-muted);">Cliente Final *</label>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;">Cliente Final *</label>
           <input type="text" id="kitClientName" class="form-input" placeholder="Nome do cliente final">
         </div>
         <div>
-          <label style="font-size:0.8rem; color:var(--text-muted);">Contacto do Cliente</label>
+          <label style="font-size:0.78rem;color:var(--muted);font-weight:700;">Contacto</label>
           <input type="text" id="kitClientContact" class="form-input" placeholder="Telefone ou email">
         </div>
       </div>
       <div style="margin-bottom:12px;">
-        <label style="font-size:0.8rem; color:var(--text-muted);">Observações</label>
+        <label style="font-size:0.78rem;color:var(--muted);font-weight:700;">Observações</label>
         <input type="text" id="kitNotes" class="form-input" placeholder="Notas opcionais para produção/entrega">
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border);">
-        <div>
-          <div style="font-size:0.78rem; color:var(--text-muted);">Total do Pedido</div>
-          <div style="font-size:1.15rem; font-weight:800;" id="kitTotalDisplay">€ 0.00</div>
-        </div>
-        <button class="btn btn-primary" id="btnSubmitKitOrder" onclick="submitKitOrder()">
-          <i class="ph-bold ph-paper-plane-tilt"></i> Enviar Pedido
-        </button>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);">
+        <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">Total PVP do Pedido</span>
+        <strong style="font-size:1.25rem;font-family:var(--mono);color:var(--blue);" id="kitTotalDisplay">€ 0.00</strong>
       </div>
-    </div>
-
-    <div class="portal-section-title"><i class="ph-bold ph-receipt"></i> Meus Pedidos</div>
-    <div class="card" id="ordersCard" style="margin-bottom:20px;">
-      <div class="empty-state">
-        <div class="empty-icon"><i class="ph-bold ph-clock"></i></div>
-        <h3>Sem pedidos ainda</h3>
-        <p>Os teus pedidos de kits aparecerão aqui com o estado atualizado.</p>
-      </div>
-    </div>
-
-    <div class="portal-section-title"><i class="ph-bold ph-storefront"></i> Stock em Loja</div>
-    <div class="card" id="inventoryCard">
-      <div class="empty-state">
-        <div class="empty-icon"><i class="ph-bold ph-ghost"></i></div>
-        <h3>Sem stock de momento</h3>
-        <p>Quando a próxima remessa chegar, verás aqui os produtos disponíveis.</p>
-      </div>
-    </div>
-  </div>
-
-</div><!-- /.app -->
-
-<!-- Floating Action Bar -->
-<div class="fab-bar" id="fabMain" style="display:none">
-  <button class="btn btn-orange" onclick="startFlow('sales')">
-    <i class="ph-bold ph-hand-coins"></i> Dar Baixa
-  </button>
-  <button class="btn btn-primary" onclick="startFlow('restock')">
-    <i class="ph-bold ph-plus-circle"></i> Pedir Stock
-  </button>
-</div>
-
-<!-- Private POV Settings & Extrato Modal (hidden from main screen / end client) -->
-<div class="flow-overlay" id="povSettingsModal" style="display:none" onclick="if(event.target===this)closePovSettingsModal()">
-  <div class="flow-sheet" onclick="event.stopPropagation()">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <div class="sheet-title"><i class="ph-bold ph-gear"></i> Ajustes &amp; Extrato (Privado)</div>
-      <div class="sheet-sub">Configuração visível apenas para o parceiro</div>
-    </div>
-    <div class="sheet-body">
-      <div style="margin-bottom:16px; padding:12px; border:1px solid var(--border); border-radius:10px;">
-        <label style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:6px;">Margem de Lucro (%)</label>
-        <div style="display:flex; gap:8px;">
-          <input type="number" id="povMarginInput" class="form-input" min="0" max="1000" step="0.5" value="0" style="flex:1;">
-          <button class="btn btn-primary" id="btnSaveMargin" onclick="savePovMargin()">Guardar</button>
-        </div>
-        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
-          Ajuste a sua % de lucro para calcular o valor de venda ao cliente e o seu extrato.
-        </div>
-      </div>
-      <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">Extrato Financeiro</div>
-      <div id="povExtratoSummary" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; text-align:center;"></div>
-      <div id="povExtratoList" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
     </div>
     <div class="sheet-footer">
-      <button class="btn btn-ghost" onclick="closePovSettingsModal()">Fechar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Flow Overlay (Bottom Sheet) -->
-<div class="flow-overlay" id="flowOverlay" style="display:none" onclick="handleOverlayClick(event)">
-  <div class="flow-sheet" id="flowSheet" onclick="event.stopPropagation()">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <div class="sheet-title" id="sheetTitle">Dar Baixa</div>
-      <div class="sheet-sub" id="sheetSub">Indica as unidades vendidas</div>
-    </div>
-    <div class="sheet-body" id="sheetBody"></div>
-    <div class="sheet-footer">
-      <button class="btn btn-ghost" onclick="cancelFlow()">Cancelar</button>
-      <button class="btn btn-primary" id="btnSubmit" onclick="submitFlow()">
-        <i class="ph-bold ph-paper-plane-tilt"></i> Enviar
+      <button class="btn btn-ghost" onclick="closeKitModal()">Fechar</button>
+      <button class="btn btn-primary" id="btnSubmitKitOrder" onclick="submitKitOrder()">
+        <i class="ph-bold ph-paper-plane-tilt"></i> Enviar Pedido
       </button>
     </div>
   </div>
 </div>
 
-<!-- Edit Qty Overlay -->
-<div class="edit-qty-overlay" id="editQtyOverlay" style="display:none">
-  <div class="edit-qty-card">
-    <h3 id="editQtyTitle">Editar quantidade</h3>
-    <p id="editQtyMeta">Ajusta a quantidade antes de confirmar</p>
-    <label>Quantidade</label>
-    <input type="number" id="editQtyInput" min="0" value="0">
-    <div class="edit-qty-btns">
-      <button class="btn btn-ghost" onclick="closeEditQty()">Cancelar</button>
-      <button class="btn btn-primary" onclick="confirmEditQty()">Confirmar</button>
-    </div>
-  </div>
+<!-- Image Lightbox -->
+<div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" alt="Prévia do produto">
 </div>
 
 <!-- PIN Screen -->
 <div class="pin-screen" id="pinScreen" style="display:none">
-  <div style="width:50px;height:50px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--blue-d));display:flex;align-items:center;justify-content:center;margin-bottom:20px;box-shadow:0 8px 20px rgba(59,143,212,0.3)">
-    <i class="ph-bold ph-storefront" style="color:white;font-size:1.6rem"></i>
-  </div>
+  <img src="logo.jpg" alt="3DZAAP" style="width:58px;height:58px;border-radius:16px;object-fit:cover;margin-bottom:14px;box-shadow:0 8px 20px rgba(0,0,0,0.2)">
   <div class="pin-title" id="pinStoreName">A carregar...</div>
   <div class="pin-sub">Insere o PIN de segurança para aceder ao portal.</div>
-  
   <div class="pin-display" id="pinDisplay">
     <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
   </div>
-
   <div class="pin-pad">
     <button class="pin-key" onclick="pressPin(1)">1</button>
     <button class="pin-key" onclick="pressPin(2)">2</button>
@@ -624,22 +947,12 @@
 
 <div id="toastZone"></div>
 
-<!-- Scripts -->
 <script>
-  // ── Supabase client ──────────────────────────────────────
   const SUPABASE_URL  = 'https://yjggsndxatezgqljlhxb.supabase.co';
   const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlqZ2dzbmR4YXRlemdxbGpsaHhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM1MjE0MTgsImV4cCI6MjA4OTA5NzQxOH0.zVzA2siKsix8tOK44H5U-cZK1Wdd_4u_sY1g2JgGYUA';
   const _sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-  // ── Theme Logic ─────────────────────────────────────────
-  function applyInitialTheme() {
-    const savedTheme = localStorage.getItem('3dzaap_theme');
-    if (savedTheme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
-  }
-  applyInitialTheme();
-
+  // Theme
   function toggleTheme() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     if (isDark) {
@@ -651,7 +964,6 @@
     }
     updateThemeIcon();
   }
-
   function updateThemeIcon() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const btn = document.getElementById('themeToggleBtn');
@@ -659,47 +971,39 @@
   }
   document.addEventListener('DOMContentLoaded', updateThemeIcon);
 
-  // ── State ───────────────────────────────────────────────
+  // State
   const token = new URLSearchParams(window.location.search).get('token');
   let _currentPin = sessionStorage.getItem('pdv_portal_pin_' + token) || '';
   let _pdv = null;
-  let _inventory = [];
-  let _flow = null;         // 'sales' | 'restock'
-  let _selections = {};     // { productId: qty }
-  let _editingId = null;    // currently editing product id
-  
-  // PIN Pad state
+  let _catalog = [];
+  let _orders = [];
+  let _kitCart = {};
+  let _activeTab = 'catalog';
+  let _clientMode = true;
+  let _orderFilter = 'all';
+  let _reportPeriod = '30';
   let _pinInput = '';
 
-  // ── Init ────────────────────────────────────────────────
   async function init() {
     if (!token) return showError('Link inválido.', 'Verifica o link que recebeste do teu parceiro.');
-
-    // Se já tem PIN guardado na sessão, tenta usar logo
-    if (_currentPin) {
-      return attemptLogin(_currentPin);
-    }
-
-    // Se não, vamos só carregar o nome da loja e mostrar o ecrã de PIN
+    if (_currentPin) return attemptLogin(_currentPin);
     try {
       const { data, error } = await _sb.rpc('get_pdv_portal_name', { p_token: token });
       if (error || !data) throw error;
       document.getElementById('pinStoreName').textContent = data.name;
       document.getElementById('loadingScreen').style.display = 'none';
       document.getElementById('pinScreen').style.display = 'flex';
-    } catch(err) {
+    } catch (err) {
       showError('Portal indisponível', 'Não foi possível aceder ao portal. O link pode ser inválido.');
     }
   }
 
-  // ── PIN Logic ───────────────────────────────────────────
+  // PIN
   function pressPin(n) {
     if (_pinInput.length >= 4) return;
     _pinInput += n;
     updatePinDisplay();
-    if (_pinInput.length === 4) {
-      setTimeout(() => attemptLogin(_pinInput), 100);
-    }
+    if (_pinInput.length === 4) setTimeout(() => attemptLogin(_pinInput), 100);
   }
   function backspacePin() {
     if (_pinInput.length > 0) {
@@ -718,301 +1022,138 @@
   async function attemptLogin(pinToTest) {
     document.getElementById('loadingScreen').style.display = 'flex';
     document.getElementById('pinScreen').style.display = 'none';
-    
     try {
       const { data, error } = await _sb.rpc('get_pdv_portal_data', { p_token: token, p_pin: pinToTest });
       if (error) throw error;
       if (!data) throw new Error('Not found');
 
-      // Success
       _pdv = data;
-      _inventory = data.inventory || [];
       _catalog = data.catalog || [];
       _orders = data.orders || [];
       _currentPin = pinToTest;
       sessionStorage.setItem('pdv_portal_pin_' + token, _currentPin);
 
-      // Logo do POV
+      // Logo fallback para logo.jpg da 3DZAAP
       const logoImg = document.getElementById('povLogoImg');
-      const logoBox = document.getElementById('povLogoBox');
-      if (data.logo_url && logoImg) {
-        logoImg.src = data.logo_url;
-        logoImg.style.display = 'block';
-        if (logoBox) logoBox.style.display = 'none';
+      if (logoImg) {
+        logoImg.src = data.logo_url ? data.logo_url : 'logo.jpg';
       }
 
-      // Hero
       document.getElementById('storeName').textContent = data.name;
-      const payLabel = data.payment_mode === 'PREPAID' ? 'Pagamento Antecipado' : 'Pagar Depois (Faturado)';
-      document.getElementById('storeMeta').textContent = `${payLabel} · Comissão ${data.commission_rate || 0}%`;
+      document.getElementById('infoStoreName').textContent = data.name;
+      document.getElementById('infoPaymentMode').textContent =
+        data.payment_mode === 'PREPAID' ? 'Pagamento Antecipado' : 'Pagar Depois (Faturado)';
+      document.getElementById('infoBaseCommission').textContent = `${data.commission_rate || 0}%`;
 
-      // Stats
-      const totalItems = _inventory.reduce((s, i) => s + i.quantity, 0);
-      const totalVal   = _inventory.reduce((s, i) => s + (i.quantity * i.price_unit), 0);
-      document.getElementById('heroItemCount').textContent = totalItems;
-      document.getElementById('heroStockVal').textContent  = '€ ' + totalVal.toFixed(2);
+      const margin = Number(data.profit_margin_percent || 0);
+      document.getElementById('povMarginInput').value = margin;
+      document.getElementById('marginSlider').value = Math.min(200, margin);
+      updateMarginSimulator();
 
       renderCatalog();
       renderKitSummary();
       renderOrders();
-      renderInventory();
+      renderReports();
 
       document.getElementById('loadingScreen').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
-      document.getElementById('app').style.flexDirection = 'column';
-      if (_inventory.length > 0) document.getElementById('fabMain').style.display = 'flex';
-
+      document.getElementById('bottomNav').style.display = '';
+      updateStickyBar();
     } catch (err) {
       console.error(err);
       document.getElementById('loadingScreen').style.display = 'none';
-      
       if (err.message && err.message.includes('invalid_pin')) {
-        // PIN errado
         _pinInput = '';
         _currentPin = '';
         sessionStorage.removeItem('pdv_portal_pin_' + token);
-        updatePinDisplay(true); // show red dots
+        updatePinDisplay(true);
         document.getElementById('pinScreen').style.display = 'flex';
         const display = document.getElementById('pinDisplay');
         display.classList.remove('shake');
-        void display.offsetWidth; // trigger reflow
+        void display.offsetWidth;
         display.classList.add('shake');
-        setTimeout(() => updatePinDisplay(), 500); // clear red
+        setTimeout(() => updatePinDisplay(), 500);
       } else {
         showError('Portal indisponível', 'O link pode ter expirado ou a loja estar inativa.');
       }
     }
   }
 
-  // ── Inventory render ────────────────────────────────────
-  function renderInventory() {
-    const card = document.getElementById('inventoryCard');
-    if (!_inventory.length) return;
-
-    card.innerHTML = _inventory.map(i => `
-      <div class="item-row">
-        <div class="item-icon"><i class="ph-bold ph-cube"></i></div>
-        <div class="item-info">
-          <div class="item-name">${_esc(i.product_name)}</div>
-          <div class="item-meta">P.V.P: € ${i.price_unit.toFixed(2)}</div>
-        </div>
-        <div class="item-badge">${i.quantity} un.</div>
-      </div>
-    `).join('');
+  // Tabs
+  function switchTab(tabId) {
+    _activeTab = tabId;
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabId)?.classList.add('active');
+    document.querySelectorAll('[data-tab]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
+    });
+    updateStickyBar();
+    if (tabId === 'reports') renderReports();
+    if (tabId === 'orders') renderOrders();
   }
 
-  // ── Flow ────────────────────────────────────────────────
-  function startFlow(type) {
-    _flow = type;
-    _selections = {};
-
-    const isSales = type === 'sales';
-    document.getElementById('sheetTitle').textContent = isSales ? '📦 Dar Baixa' : '🚚 Pedir Reposição de Stock';
-    document.getElementById('sheetSub').textContent = isSales
-      ? 'Indica quantas unidades de cada produto foram vendidas.'
-      : 'Indica os produtos e a quantidade que precisas de receber.';
-
-    const btn = document.getElementById('btnSubmit');
-    btn.innerHTML = isSales
-      ? '<i class="ph-bold ph-hand-coins"></i> Enviar Baixa'
-      : '<i class="ph-bold ph-truck"></i> Pedir Reposição';
-    btn.className = isSales ? 'btn btn-orange' : 'btn btn-primary';
-
-    renderSheetItems();
-    document.getElementById('flowOverlay').style.display = 'flex';
+  function toggleClientMode() {
+    _clientMode = !_clientMode;
+    const el = document.getElementById('clientModeToggle');
+    const lbl = document.getElementById('clientModeLabel');
+    el.classList.toggle('on', _clientMode);
+    lbl.textContent = _clientMode ? 'ON' : 'OFF';
+    renderCatalog();
   }
-
-  function cancelFlow() {
-    _flow = null;
-    _selections = {};
-    document.getElementById('flowOverlay').style.display = 'none';
-    
-    // Auto refresh portal data on close
-    if (token && _currentPin) {
-      init(); 
-    }
-  }
-
-  function handleOverlayClick(e) {
-    if (e.target === document.getElementById('flowOverlay')) cancelFlow();
-  }
-
-  function renderSheetItems() {
-    const body = document.getElementById('sheetBody');
-    if (!_inventory.length) {
-      body.innerHTML = '<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-ghost"></i></div><h3>Sem produtos</h3><p>Ainda não tens stock em loja.</p></div>';
-      return;
-    }
-
-    body.innerHTML = _inventory.map(i => {
-      const qty = _selections[i.id] || 0;
-      const maxQty = _flow === 'sales' ? i.quantity : 999;
-      return `
-      <div class="item-row" id="row-${i.id}">
-        <div class="item-icon" style="${qty > 0 ? 'background:var(--blue-g)' : ''}">
-          <i class="ph-bold ph-cube" style="${qty > 0 ? 'color:var(--blue)' : 'color:var(--subtle)'}"></i>
-        </div>
-        <div class="item-info">
-          <div class="item-name">${_esc(i.product_name)}</div>
-          <div class="item-meta">${_flow === 'sales' ? `Loja: ${i.quantity} un.` : `P.V.P: € ${i.price_unit.toFixed(2)}`}</div>
-        </div>
-        <div class="qty-stepper">
-          <button class="qty-btn" onclick="changeQty('${i.id}', -1, ${maxQty})">−</button>
-          <div class="qty-val" id="qtyVal-${i.id}">${qty}</div>
-          <button class="qty-btn" onclick="changeQty('${i.id}', 1, ${maxQty})">+</button>
-        </div>
-      </div>`;
-    }).join('');
-  }
-
-  function changeQty(id, delta, max) {
-    let current = _selections[id] || 0;
-    current = Math.max(0, Math.min(max, current + delta));
-    _selections[id] = current;
-    // Update only the changed element for performance
-    const valEl = document.getElementById(`qtyVal-${id}`);
-    if (valEl) valEl.textContent = current;
-    const row = document.getElementById(`row-${id}`);
-    if (row) {
-      const icon = row.querySelector('.item-icon i');
-      const iconBox = row.querySelector('.item-icon');
-      if (current > 0) {
-        if (iconBox) iconBox.style.background = 'var(--blue-g)';
-        if (icon) icon.style.color = 'var(--blue)';
-      } else {
-        if (iconBox) iconBox.style.background = '';
-        if (icon) icon.style.color = 'var(--subtle)';
-      }
-    }
-  }
-
-  async function submitFlow() {
-    const items = Object.entries(_selections)
-      .filter(([_, qty]) => qty > 0)
-      .map(([id, qty]) => {
-        const inv = _inventory.find(i => i.id === id);
-        return { id: inv.id, product_name: inv.product_name, quantity: qty, price_unit: inv.price_unit };
-      });
-
-    if (!items.length) {
-      showToast('Seleciona pelo menos um produto.', 'warn');
-      return;
-    }
-
-    const btn = document.getElementById('btnSubmit');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="ph-bold ph-circle-notch ph-spin"></i> A enviar...';
-
-    try {
-      const typeStr = _flow === 'sales' ? 'sale_report' : 'restock_request';
-      const { error } = await _sb.rpc('submit_pdv_request', {
-        p_token: token,
-        p_pin: _currentPin,
-        p_type: typeStr,
-        p_items: items
-      });
-
-      if (error) throw error;
-
-      cancelFlow();
-      showToast(_flow === 'sales' ? '✓ Baixa enviada com sucesso!' : '✓ Pedido de stock enviado!', 'ok');
-
-    } catch (e) {
-      console.error(e);
-      showToast('Erro ao enviar. Tenta novamente.', 'err');
-      btn.disabled = false;
-      btn.innerHTML = _flow === 'sales'
-        ? '<i class="ph-bold ph-hand-coins"></i> Enviar Baixa'
-        : '<i class="ph-bold ph-truck"></i> Pedir Reposição';
-    }
-  }
-
-  // ── Edit Qty (for ERP restock approval — called from pdv.html) ─
-  function openEditQty(id, name, currentQty) {
-    _editingId = id;
-    document.getElementById('editQtyTitle').textContent = `Editar: ${name}`;
-    document.getElementById('editQtyMeta').textContent = `O lojista pediu ${currentQty} un. Podes alterar antes de confirmar.`;
-    document.getElementById('editQtyInput').value = currentQty;
-    document.getElementById('editQtyOverlay').style.display = 'flex';
-  }
-  function closeEditQty() {
-    _editingId = null;
-    document.getElementById('editQtyOverlay').style.display = 'none';
-  }
-  function confirmEditQty() {
-    const qty = parseInt(document.getElementById('editQtyInput').value, 10);
-    if (isNaN(qty) || qty < 0) { alert('Quantidade inválida.'); return; }
-    if (_editingId) {
-      _selections[_editingId] = qty;
-      renderSheetItems();
-    }
-    closeEditQty();
-  }
-
-  // ── Helpers ─────────────────────────────────────────────
-  function showError(title, body) {
-    document.getElementById('loadingScreen').innerHTML = `
-      <div style="text-align:center;padding:24px;max-width:320px;">
-        <div style="width:72px;height:72px;border-radius:24px;background:rgba(239,68,68,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
-          <i class="ph-bold ph-warning-circle" style="font-size:2rem;color:var(--danger)"></i>
-        </div>
-        <div style="font-weight:800;font-size:1.1rem;color:var(--dark);margin-bottom:8px;">${title}</div>
-        <div style="font-size:0.85rem;color:var(--muted);line-height:1.5;">${body || ''}</div>
-      </div>`;
-  }
-
-  function showToast(msg, type = 'info') {
-    const t = document.createElement('div');
-    t.className = 'toast';
-    const colors = { ok: '#22c55e', err: '#ef4444', warn: '#f59e0b' };
-    if (colors[type]) t.style.background = colors[type];
-    t.textContent = msg;
-    document.getElementById('toastZone').appendChild(t);
-    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 3000);
-  }
-
-  function _esc(s) {
-    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-
-  let _catalog = [];
-  let _orders  = [];
-  let _kitCart = {}; // { productId: qtyPerKit }
 
   function _getClientUnitPrice(basePrice) {
     const margin = parseFloat(_pdv?.profit_margin_percent || 0);
     return Number(basePrice || 0) * (1 + margin / 100);
   }
 
+  // Catalog
   function renderCatalog() {
-    const card = document.getElementById('catalogCard');
-    if (!card) return;
-    if (!_catalog || _catalog.length === 0) {
-      card.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-cube"></i></div><h3>Sem produtos disponíveis</h3><p>Nenhum produto foi associado a este ponto de venda.</p></div>`;
+    const grid = document.getElementById('catalogGrid');
+    if (!grid) return;
+    const q = (document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+    const list = _catalog.filter(p => !q || (p.name || '').toLowerCase().includes(q));
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-cube"></i></div><h3>Nenhum produto encontrado</h3><p>Tenta outro termo de busca ou aguarda novos produtos.</p></div>`;
       return;
     }
-    card.innerHTML = _catalog.map(p => {
+
+    grid.innerHTML = list.map(p => {
       const qty = _kitCart[p.id] || 0;
+      const cost = Number(p.price || 0);
+      const pvp = _getClientUnitPrice(cost);
       const imgHtml = p.image_url
-        ? `<img src="${_esc(p.image_url)}" alt="${_esc(p.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;">`
-        : `<div style="width:48px;height:48px;border-radius:8px;background:var(--bg-elevated,#f3f4f6);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="ph-bold ph-cube"></i></div>`;
-      const clientPrice = _getClientUnitPrice(p.price);
+        ? `<img src="${_esc(p.image_url)}" alt="${_esc(p.name)}" loading="lazy">`
+        : `<i class="ph-bold ph-cube no-img"></i>`;
+      const mediaClick = p.image_url ? `onclick="openLightbox('${_esc(p.image_url)}')"` : '';
+
       return `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <article class="product-card ${qty > 0 ? 'in-cart' : ''}">
+          <div class="product-media" ${mediaClick}>
             ${imgHtml}
-            <div style="min-width:0;">
-              <div style="font-weight:700;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(p.name)}</div>
-              <div style="font-size:0.8rem;color:var(--text-muted);">€ ${clientPrice.toFixed(2)} / un</div>
+            ${qty > 0 ? `<span class="product-qty-badge">${qty} no kit</span>` : ''}
+          </div>
+          <div class="product-body">
+            <div class="product-title">${_esc(p.name)}</div>
+            ${p.description ? `<div class="product-desc">${_esc(p.description)}</div>` : ''}
+            <div class="product-price-row">
+              <div class="product-pvp">€ ${pvp.toFixed(2)}</div>
+              ${!_clientMode ? `<div class="product-cost-note">Custo: € ${cost.toFixed(2)}</div>` : ''}
+            </div>
+            <div class="product-actions">
+              ${qty > 0
+                ? `<div class="card-stepper">
+                     <button onclick="updateKitItemQty('${p.id}', -1)">−</button>
+                     <span>${qty}</span>
+                     <button onclick="updateKitItemQty('${p.id}', 1)">+</button>
+                   </div>`
+                : `<button class="btn btn-primary btn-add-full" onclick="updateKitItemQty('${p.id}', 1)">
+                     <i class="ph-bold ph-plus"></i> Adicionar
+                   </button>`
+              }
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button class="btn btn-ghost" style="padding:4px 10px;" onclick="updateKitItemQty('${p.id}', -1)">-</button>
-            <span style="min-width:22px;text-align:center;font-weight:700;">${qty}</span>
-            <button class="btn btn-primary" style="padding:4px 10px;" onclick="updateKitItemQty('${p.id}', 1)">+</button>
-          </div>
-        </div>
-      `;
+        </article>`;
     }).join('');
   }
 
@@ -1022,20 +1163,39 @@
     else _kitCart[productId] = next;
     renderCatalog();
     renderKitSummary();
+    updateStickyBar();
+  }
+
+  function updateStickyBar() {
+    const bar = document.getElementById('kitStickyBar');
+    if (!bar) return;
+    const entries = Object.entries(_kitCart);
+    const totalItems = entries.reduce((s, [, q]) => s + q, 0);
+    const kitQty = Math.max(1, parseInt(document.getElementById('kitQtyInput')?.value || '1', 10));
+    const totalPvp = entries.reduce((s, [pid, q]) => {
+      const prod = _catalog.find(p => p.id === pid);
+      return s + (prod ? _getClientUnitPrice(prod.price) * q * kitQty : 0);
+    }, 0);
+
+    document.getElementById('kitBarCount').textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'} no kit`;
+    document.getElementById('kitBarTotal').textContent = `€ ${totalPvp.toFixed(2)}`;
+    bar.classList.toggle('visible', _activeTab === 'catalog' && totalItems > 0);
+  }
+
+  function openKitModal() {
+    renderKitSummary();
+    document.getElementById('kitModal').style.display = 'flex';
+  }
+  function closeKitModal() {
+    document.getElementById('kitModal').style.display = 'none';
   }
 
   function renderKitSummary() {
-    const card = document.getElementById('kitOrderCard');
     const list = document.getElementById('kitSelectedList');
     const totalEl = document.getElementById('kitTotalDisplay');
-    if (!card || !list || !totalEl) return;
+    if (!list || !totalEl) return;
 
     const entries = Object.entries(_kitCart);
-    if (entries.length === 0) {
-      card.style.display = 'none';
-      return;
-    }
-    card.style.display = 'block';
     const kitQty = Math.max(1, parseInt(document.getElementById('kitQtyInput')?.value || '1', 10));
     let totalClient = 0;
 
@@ -1045,18 +1205,19 @@
       const totalUnits = qtyPerKit * kitQty;
       const lineTotal = _getClientUnitPrice(prod.price) * totalUnits;
       totalClient += lineTotal;
-      return `<div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-hover);border-radius:10px;font-size:0.85rem;">
         <span>${_esc(prod.name)} (${qtyPerKit}/kit × ${kitQty} = ${totalUnits} un)</span>
         <strong>€ ${lineTotal.toFixed(2)}</strong>
       </div>`;
     }).join('');
 
     totalEl.textContent = `€ ${totalClient.toFixed(2)}`;
+    updateStickyBar();
   }
 
   async function submitKitOrder() {
     const entries = Object.entries(_kitCart);
-    if (entries.length === 0) return showToast('Selecione pelo menos 1 produto para o kit.', 'err');
+    if (!entries.length) return showToast('Seleciona pelo menos 1 produto para o kit.', 'err');
 
     const kitQty = parseInt(document.getElementById('kitQtyInput').value || '1', 10);
     const clientName = document.getElementById('kitClientName').value.trim();
@@ -1073,7 +1234,7 @@
     btn.textContent = 'A enviar...';
 
     try {
-      const { data, error } = await _sb.rpc('submit_pov_kit_order', {
+      const { error } = await _sb.rpc('submit_pov_kit_order', {
         p_token: token,
         p_pin: _currentPin,
         p_items: items,
@@ -1088,8 +1249,10 @@
       document.getElementById('kitClientName').value = '';
       document.getElementById('kitClientContact').value = '';
       document.getElementById('kitNotes').value = '';
+      closeKitModal();
       showToast('Pedido enviado com sucesso!', 'ok');
       await attemptLogin(_currentPin);
+      switchTab('orders');
     } catch (err) {
       console.error(err);
       showToast('Erro ao enviar pedido: ' + (err.message || 'tente novamente'), 'err');
@@ -1099,11 +1262,21 @@
     }
   }
 
+  // Orders
+  function setOrderFilter(filter) {
+    _orderFilter = filter;
+    document.querySelectorAll('#orderFilterChips .chip-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-filter') === filter);
+    });
+    renderOrders();
+  }
+
   function renderOrders() {
-    const card = document.getElementById('ordersCard');
-    if (!card) return;
-    if (!_orders || _orders.length === 0) {
-      card.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-clock"></i></div><h3>Sem pedidos ainda</h3><p>Os teus pedidos de kits aparecerão aqui com o estado atualizado.</p></div>`;
+    const grid = document.getElementById('ordersGrid');
+    if (!grid) return;
+    const filtered = _orders.filter(o => _orderFilter === 'all' || o.status === _orderFilter);
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-icon"><i class="ph-bold ph-package"></i></div><h3>Sem pedidos neste filtro</h3><p>Os teus pedidos de kits aparecerão aqui com o estado atualizado.</p></div>`;
       return;
     }
     const statusMap = {
@@ -1115,29 +1288,115 @@
       delivered: 'Entregue',
       rejected: 'Rejeitado'
     };
-    card.innerHTML = _orders.map(o => {
+    grid.innerHTML = filtered.map(o => {
       const st = statusMap[o.status] || o.status;
       const dt = o.delivery_date ? new Date(o.delivery_date).toLocaleDateString('pt-PT') : '—';
+      const cost = Number(o.cost_total || 0);
+      const profit = Number(o.pov_estimated_profit || 0);
       return `
-        <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <div>
-            <div style="font-weight:700;font-size:0.9rem;">${_esc(o.final_client_name || 'Pedido')} · ${o.kit_quantity || 1} kit(s)</div>
-            <div style="font-size:0.78rem;color:var(--text-muted);">Entrega: ${dt}</div>
+        <div class="order-card">
+          <div class="order-top">
+            <div>
+              <div class="order-client">${_esc(o.final_client_name || 'Pedido')}</div>
+              <div class="order-meta">${o.kit_quantity || 1} kit(s) · Entrega: ${dt}</div>
+            </div>
+            <span class="status-badge status-${_esc(o.status)}">${_esc(st)}</span>
           </div>
-          <span style="font-size:0.75rem;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--bg-elevated,#f3f4f6);">${_esc(st)}</span>
-        </div>
-      `;
+          <div class="order-finance">
+            <span style="color:var(--muted);">Custo: <strong>€ ${cost.toFixed(2)}</strong></span>
+            <span style="color:var(--success);">Lucro est.: <strong>€ ${profit.toFixed(2)}</strong></span>
+          </div>
+        </div>`;
     }).join('');
   }
 
-  function openPovSettingsModal() {
-    document.getElementById('povMarginInput').value = _pdv?.profit_margin_percent ?? 0;
-    renderExtrato();
-    document.getElementById('povSettingsModal').style.display = 'flex';
+  // Reports
+  function setReportPeriod(period) {
+    _reportPeriod = period;
+    document.querySelectorAll('#reportPeriodChips .chip-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-period') === period);
+    });
+    renderReports();
   }
 
-  function closePovSettingsModal() {
-    document.getElementById('povSettingsModal').style.display = 'none';
+  function renderReports() {
+    const kpisEl = document.getElementById('reportKpis');
+    const topEl = document.getElementById('topProductsList');
+    const extratoEl = document.getElementById('extratoList');
+    if (!kpisEl || !topEl || !extratoEl) return;
+
+    const now = Date.now();
+    const days = _reportPeriod === 'all' ? null : parseInt(_reportPeriod, 10);
+    const scoped = _orders.filter(o => {
+      if (!days) return true;
+      const ts = new Date(o.created_at).getTime();
+      return (now - ts) <= days * 86400000;
+    });
+
+    const totalCost = scoped.reduce((s, o) => s + Number(o.cost_total || 0), 0);
+    const totalProfit = scoped.reduce((s, o) => s + Number(o.pov_estimated_profit || 0), 0);
+    const totalSale = totalCost + totalProfit;
+
+    kpisEl.innerHTML = `
+      <div class="kpi-card"><div class="kpi-label">Venda Estimada</div><div class="kpi-value">€ ${totalSale.toFixed(2)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Custo Total</div><div class="kpi-value">€ ${totalCost.toFixed(2)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Lucro Estimado</div><div class="kpi-value profit">€ ${totalProfit.toFixed(2)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Pedidos</div><div class="kpi-value">${scoped.length}</div></div>
+    `;
+
+    // Ranking de produtos
+    const counts = {};
+    scoped.forEach(o => {
+      const kq = Number(o.kit_quantity || 1);
+      (o.items || []).forEach(it => {
+        const pid = it.product_id || it.id;
+        const qty = Number(it.quantity_per_kit || it.quantity || 1) * kq;
+        if (pid) counts[pid] = (counts[pid] || 0) + qty;
+      });
+    });
+    const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!ranked.length) {
+      topEl.innerHTML = '<div style="font-size:0.84rem;color:var(--muted);">Sem dados no período selecionado.</div>';
+    } else {
+      topEl.innerHTML = ranked.map(([pid, qty]) => {
+        const prod = _catalog.find(p => p.id === pid);
+        const name = prod ? prod.name : 'Produto';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-hover);border-radius:10px;font-size:0.85rem;">
+          <span>${_esc(name)}</span>
+          <strong>${qty} un.</strong>
+        </div>`;
+      }).join('');
+    }
+
+    if (!scoped.length) {
+      extratoEl.innerHTML = '<div style="font-size:0.84rem;color:var(--muted);">Sem movimentações no período.</div>';
+    } else {
+      extratoEl.innerHTML = scoped.map(o => {
+        const c = Number(o.cost_total || 0);
+        const p = Number(o.pov_estimated_profit || 0);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:0.82rem;">
+          <span>${_esc(o.final_client_name || 'Pedido')} (${o.pov_margin_percent_snapshot || 0}%)</span>
+          <span>Custo € ${c.toFixed(2)} · <strong style="color:var(--success);">+€ ${p.toFixed(2)}</strong></span>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // Commissions
+  function syncMarginInputs(source) {
+    const slider = document.getElementById('marginSlider');
+    const num = document.getElementById('povMarginInput');
+    if (source === 'slider') num.value = slider.value;
+    else slider.value = Math.min(200, Math.max(0, parseFloat(num.value || '0')));
+    updateMarginSimulator();
+  }
+  function updateMarginSimulator() {
+    const m = Math.max(0, parseFloat(document.getElementById('povMarginInput')?.value || '0'));
+    const cost = 10;
+    const pvp = cost * (1 + m / 100);
+    const profit = pvp - cost;
+    document.getElementById('simPvp').textContent = `€ ${pvp.toFixed(2)}`;
+    document.getElementById('simProfit').textContent = `€ ${profit.toFixed(2)}`;
   }
 
   async function savePovMargin() {
@@ -1154,7 +1413,7 @@
       _pdv.profit_margin_percent = data.profit_margin_percent;
       renderCatalog();
       renderKitSummary();
-      renderExtrato();
+      renderReports();
       showToast('Margem atualizada!', 'ok');
     } catch (err) {
       console.error(err);
@@ -1164,45 +1423,141 @@
     }
   }
 
-  function renderExtrato() {
-    const sumEl = document.getElementById('povExtratoSummary');
-    const listEl = document.getElementById('povExtratoList');
-    if (!sumEl || !listEl) return;
-
-    const totalCost = _orders.reduce((s, o) => s + Number(o.cost_total || 0), 0);
-    const totalProfit = _orders.reduce((s, o) => s + Number(o.pov_estimated_profit || 0), 0);
-    const totalSale = totalCost + totalProfit;
-
-    sumEl.innerHTML = `
-      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:0.7rem;color:var(--text-muted);">Custo</div>
-        <div style="font-weight:700;">€ ${totalCost.toFixed(2)}</div>
-      </div>
-      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:0.7rem;color:var(--text-muted);">Venda Est.</div>
-        <div style="font-weight:700;">€ ${totalSale.toFixed(2)}</div>
-      </div>
-      <div style="padding:8px;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:0.7rem;color:var(--text-muted);">Lucro Est.</div>
-        <div style="font-weight:700;color:var(--success,#16a34a);">€ ${totalProfit.toFixed(2)}</div>
-      </div>
-    `;
-
-    if (_orders.length === 0) {
-      listEl.innerHTML = '<div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px;">Sem movimentações no extrato.</div>';
-      return;
+  // Exportar PDF (Menu para o cliente final)
+  function exportCatalogMenuPdf() {
+    if (!_catalog || !_catalog.length) {
+      return showToast('Não há produtos no catálogo para gerar PDF.', 'warn');
     }
+    const storeName = _esc(_pdv?.name || 'Catálogo');
+    const logoSrc = _pdv?.logo_url ? _esc(_pdv.logo_url) : 'logo.jpg';
+    const today = new Date().toLocaleDateString('pt-PT');
 
-    listEl.innerHTML = _orders.map(o => {
-      const c = Number(o.cost_total || 0);
-      const p = Number(o.pov_estimated_profit || 0);
+    const cardsHtml = _catalog.map(p => {
+      const pvp = _getClientUnitPrice(p.price).toFixed(2);
+      const img = p.image_url
+        ? `<img src="${_esc(p.image_url)}" alt="${_esc(p.name)}">`
+        : `<div class="no-img">Sem imagem</div>`;
       return `
-        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.8rem;display:flex;justify-content:space-between;">
-          <span>${_esc(o.final_client_name || 'Pedido')} (${o.pov_margin_percent_snapshot || 0}%)</span>
-          <span>Custo: € ${c.toFixed(2)} · <strong style="color:var(--success,#16a34a);">Lucro: € ${p.toFixed(2)}</strong></span>
-        </div>
-      `;
+        <div class="menu-card">
+          <div class="menu-img">${img}</div>
+          <div class="menu-body">
+            <div class="menu-name">${_esc(p.name)}</div>
+            <div class="menu-footer">
+              <div class="menu-price">€ ${pvp}</div>
+              <div class="menu-qty">Qtd / kit: <span class="qty-box"></span></div>
+            </div>
+          </div>
+        </div>`;
     }).join('');
+
+    const win = window.open('', '_blank');
+    if (!win) return showToast('Permita pop-ups para gerar o PDF.', 'warn');
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Menu ${storeName}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; padding: 20px; background: #fff; }
+    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #e5e7eb; padding-bottom: 14px; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; border: 1px solid #e5e7eb; }
+    .brand h1 { font-size: 20px; font-weight: 800; }
+    .brand p { font-size: 12px; color: #6b7280; }
+    .order-box { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; }
+    .field-lbl { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #475569; margin-bottom: 6px; letter-spacing: 0.04em; }
+    .field-line { border-bottom: 1.5px solid #334155; height: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .menu-card { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; break-inside: avoid; page-break-inside: avoid; }
+    .menu-img { width: 100%; height: 150px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .menu-img img { width: 100%; height: 100%; object-fit: cover; }
+    .no-img { color: #94a3b8; font-size: 12px; }
+    .menu-body { padding: 10px 12px; }
+    .menu-name { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px; min-height: 32px; }
+    .menu-footer { display: flex; align-items: center; justify-content: space-between; }
+    .menu-price { font-size: 15px; font-weight: 800; color: #2563eb; }
+    .menu-qty { font-size: 11px; font-weight: 700; color: #334155; display: flex; align-items: center; gap: 6px; }
+    .qty-box { display: inline-block; width: 42px; height: 24px; border: 1.5px solid #334155; border-radius: 6px; background: #fff; }
+    .footer-note { margin-top: 20px; text-align: center; font-size: 10px; color: #94a3b8; }
+    @media print {
+      body { padding: 10px; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="${logoSrc}" alt="${storeName}" onerror="this.style.display='none'">
+      <div>
+        <h1>${storeName}</h1>
+        <p>Catálogo de Produtos · Escolha os itens do seu kit</p>
+      </div>
+    </div>
+    <div style="text-align:right;font-size:11px;color:#64748b;">
+      <div>Data: ${today}</div>
+      <div><strong style="color:#3B82F6;">3D</strong><strong style="color:#F97316;">ZAAP</strong></div>
+    </div>
+  </div>
+
+  <div class="order-box">
+    <div>
+      <div class="field-lbl">Nome do Cliente</div>
+      <div class="field-line"></div>
+    </div>
+    <div>
+      <div class="field-lbl">Qtd. Total de Kits</div>
+      <div class="field-line"></div>
+    </div>
+    <div>
+      <div class="field-lbl">Data Desejada</div>
+      <div class="field-line"></div>
+    </div>
+  </div>
+
+  <div class="grid">${cardsHtml}</div>
+  <div class="footer-note">Indique a quantidade desejada de cada item por kit e o total de kits no topo da página.</div>
+  <script>
+    window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 300); });
+  <\/script>
+</body>
+</html>`);
+    win.document.close();
+  }
+
+  // Lightbox
+  function openLightbox(url) {
+    document.getElementById('lightboxImg').src = url;
+    document.getElementById('lightboxOverlay').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightboxOverlay').classList.remove('open');
+  }
+
+  // Helpers
+  function showError(title, body) {
+    document.getElementById('loadingScreen').innerHTML = `
+      <div style="text-align:center;padding:24px;max-width:320px;">
+        <div style="width:72px;height:72px;border-radius:24px;background:rgba(239,68,68,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;">
+          <i class="ph-bold ph-warning-circle" style="font-size:2rem;color:var(--danger)"></i>
+        </div>
+        <div style="font-weight:800;font-size:1.1rem;color:var(--dark);margin-bottom:8px;">${title}</div>
+        <div style="font-size:0.85rem;color:var(--muted);line-height:1.5;">${body || ''}</div>
+      </div>`;
+  }
+  function showToast(msg, type = 'info') {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    const colors = { ok: '#22c55e', err: '#ef4444', warn: '#f59e0b' };
+    if (colors[type]) t.style.background = colors[type];
+    t.textContent = msg;
+    document.getElementById('toastZone').appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 3000);
+  }
+  function _esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
   document.addEventListener('DOMContentLoaded', init);
