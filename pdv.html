@@ -167,6 +167,19 @@
           <div class="kpi-val" id="kpiTotalValue">€ 0.00</div>
           <div class="kpi-lbl">Capital Alocado</div>
         </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="color:#f59e0b"><i class="ph-bold ph-gear-six"></i></div>
+          <div class="kpi-val" id="kpiInProduction">0</div>
+          <div class="kpi-lbl">Pedidos em Produção</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="color:#10b981"><i class="ph-bold ph-coins"></i></div>
+          <div class="kpi-val" id="kpiReceivedValue">€ 0.00</div>
+          <div class="kpi-lbl" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span id="kpiReceivedLabel">Recebido (Mês)</span>
+            <button type="button" onclick="togglePdvReceivedMode()" style="border:none;background:none;color:var(--blue);font-size:.7rem;font-weight:700;cursor:pointer;padding:0;">Ver Total</button>
+          </div>
+        </div>
       </div>
 
       <!-- Grid de PDVs -->
@@ -491,15 +504,42 @@
       const { data: reqs, error: err3 } = await _sb.from('pdv_requests').select('*').eq('company_id', state.company.companyId).neq('status', 'delivered').neq('status', 'rejected').order('created_at', { ascending: false });
       if (err3) throw err3;
 
+      const { data: saleTxs } = await _sb.from('pdv_transactions').select('net_value, total_value, created_at, type').eq('company_id', state.company.companyId).eq('type', 'sale');
+
       state.pdvs = pdvs || [];
       state.inventory = inv || [];
       state.requests = reqs || [];
+      state.saleTxs = saleTxs || [];
       
       renderDashboard();
     } catch (e) {
       console.error(e);
       if(window.showToast) showToast('Erro ao carregar dados', 'error');
     }
+  }
+
+  let _showTotalReceived = false;
+  function togglePdvReceivedMode() {
+    _showTotalReceived = !_showTotalReceived;
+    renderPdvReceivedKpi();
+  }
+  function renderPdvReceivedKpi() {
+    const valEl = document.getElementById('kpiReceivedValue');
+    const lblEl = document.getElementById('kpiReceivedLabel');
+    if (!valEl || !lblEl) return;
+    const txs = state.saleTxs || [];
+    const now = new Date();
+    const sum = txs.reduce((acc, tx) => {
+      const dt = new Date(tx.created_at);
+      if (!_showTotalReceived && (dt.getMonth() !== now.getMonth() || dt.getFullYear() !== now.getFullYear())) {
+        return acc;
+      }
+      return acc + Number(tx.net_value ?? tx.total_value ?? 0);
+    }, 0);
+    valEl.textContent = '€ ' + sum.toFixed(2);
+    lblEl.textContent = _showTotalReceived ? 'Recebido (Total)' : 'Recebido (Mês)';
+    const btn = lblEl.nextElementSibling;
+    if (btn) btn.textContent = _showTotalReceived ? 'Ver Mês' : 'Ver Total';
   }
 
   function renderDashboard() {
@@ -516,6 +556,12 @@
     document.getElementById('kpiTotalPdvs').textContent = state.pdvs.length;
     document.getElementById('kpiTotalItems').textContent = totalItems;
     document.getElementById('kpiTotalValue').textContent = '€ ' + totalValue.toFixed(2);
+
+    const inProdCount = (state.requests || []).filter(r => r.status === 'in_production' || r.status === 'approved').length;
+    const inProdEl = document.getElementById('kpiInProduction');
+    if (inProdEl) inProdEl.textContent = inProdCount;
+
+    renderPdvReceivedKpi();
 
     if (state.pdvs.length === 0) {
       grid.innerHTML = `<div class="empty-state" style="grid-column: 1/-1">
@@ -615,6 +661,24 @@
       if (id) {
         await _sb.from('pdvs').update(payload).eq('id', id);
       } else {
+        // Criar cliente automaticamente com o mesmo nome do PDV e vincular client_id
+        try {
+          const { data: newClient, error: cErr } = await _sb
+            .from('clients')
+            .insert({
+              company_id: state.company.companyId,
+              name: name,
+              phone: payload.contact || null,
+              address: payload.address || null
+            })
+            .select('id')
+            .single();
+          if (!cErr && newClient && newClient.id) {
+            payload.client_id = newClient.id;
+          }
+        } catch (ce) {
+          console.warn('[3DZAAP] Não foi possível criar cliente automático para o PDV:', ce);
+        }
         await _sb.from('pdvs').insert(payload);
       }
       closeModal('modalNewPdv');

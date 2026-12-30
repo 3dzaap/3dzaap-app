@@ -992,15 +992,30 @@ async function loadPovsForProductModal(productId) {
     const companyId = window._session?.companyId;
     if (!companyId) return;
     const { data: povs } = await _sb.from('pdvs').select('id, name').eq('company_id', companyId).eq('status', 'active').order('name');
+    const { data: groups } = await _sb.from('pdv_groups').select('id, name').eq('company_id', companyId).order('name');
     let selected = [];
     if (productId && typeof DB.getProductPovVisibility === 'function') {
       selected = await DB.getProductPovVisibility(productId);
     }
+    let selectedGroups = [];
+    if (productId) {
+      const { data: gRows } = await _sb.from('product_group_visibility').select('group_id').eq('product_id', productId);
+      selectedGroups = (gRows || []).map(r => r.group_id);
+    }
+    const groupsHtml = (groups && groups.length > 0)
+      ? `<div style="margin-bottom:8px;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;">Grupos de PDV</div>` +
+        groups.map(g => `
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" name="prGroupCheck" value="${g.id}" ${selectedGroups.includes(g.id) ? 'checked' : ''}>
+            <span>${g.name}</span>
+          </label>
+        `).join('') + `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`
+      : '';
     if (!povs || povs.length === 0) {
-      container.innerHTML = '<span style="color:var(--text-muted)">Nenhum POV ativo cadastrado.</span>';
+      container.innerHTML = groupsHtml || '<span style="color:var(--text-muted)">Nenhum POV ativo cadastrado.</span>';
       return;
     }
-    container.innerHTML = povs.map(pov => `
+    container.innerHTML = groupsHtml + `<div style="margin-bottom:4px;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;">PDVs Específicos</div>` + povs.map(pov => `
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
         <input type="checkbox" name="prPovCheck" value="${pov.id}" ${selected.includes(pov.id) ? 'checked' : ''}>
         <span>${pov.name}</span>
@@ -1172,6 +1187,20 @@ async function saveProduct() {
     payload.visibilityScope = visScope;
 
     const saved = await DB.saveProduct(payload);
+    const savedId = saved?.id || payload.id;
+    if (savedId && window._session?.companyId) {
+      const checkedGroups = Array.from(document.querySelectorAll('input[name="prGroupCheck"]:checked')).map(cb => cb.value);
+      await _sb.from('product_group_visibility').delete().eq('product_id', savedId);
+      if (visScope !== 'ALL' && checkedGroups.length > 0) {
+        await _sb.from('product_group_visibility').insert(
+          checkedGroups.map(gid => ({
+            company_id: window._session.companyId,
+            product_id: savedId,
+            group_id: gid
+          }))
+        );
+      }
+    }
 
     if (typeof DB.setProductPovVisibility === 'function') {
       const checkedPovs = Array.from(document.querySelectorAll('input[name="prPovCheck"]:checked')).map(el => el.value);

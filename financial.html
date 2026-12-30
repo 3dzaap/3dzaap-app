@@ -511,6 +511,55 @@
         </div>
       </div>
 
+      <!-- Resumo dedicado de PDVs / Consignado -->
+      <div class="fin-card" style="margin-bottom:20px;">
+        <div class="fin-card-title"><i class="ph-bold ph-storefront"></i> Desempenho de PDVs (Consignado)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+          <div class="fin-kpi green" style="box-shadow:none;">
+            <div class="fin-kpi-lbl">Receita Líquida PDVs</div>
+            <div class="fin-kpi-val" id="kpiPdvRevenue">€ 0,00</div>
+            <div class="fin-kpi-sub" id="kpiPdvSalesCount">0 vendas</div>
+          </div>
+          <div class="fin-kpi orange" style="box-shadow:none;">
+            <div class="fin-kpi-lbl">Comissões Retidas (PDVs)</div>
+            <div class="fin-kpi-val" id="kpiPdvCommissions">€ 0,00</div>
+            <div class="fin-kpi-sub">Total acumulado</div>
+          </div>
+          <div class="fin-kpi red" style="box-shadow:none;">
+            <div class="fin-kpi-lbl">Despesas PDVs</div>
+            <div class="fin-kpi-val" id="kpiPdvExpenses">€ 0,00</div>
+            <div class="fin-kpi-sub">Custo / categoria PDV</div>
+          </div>
+        </div>
+      </div>
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          setTimeout(async () => {
+            try {
+              if (typeof _sb === 'undefined' || !window._session?.companyId) return;
+              const cid = window._session.companyId;
+              const { data: txs } = await _sb.from('pdv_transactions').select('type, net_value, total_value, commission_value').eq('company_id', cid).eq('type', 'sale');
+              const rev = (txs || []).reduce((s, t) => s + Number(t.net_value ?? t.total_value ?? 0), 0);
+              const comm = (txs || []).reduce((s, t) => s + Number(t.commission_value ?? 0), 0);
+              const rEl = document.getElementById('kpiPdvRevenue');
+              const cEl = document.getElementById('kpiPdvCommissions');
+              const nEl = document.getElementById('kpiPdvSalesCount');
+              if (rEl) rEl.textContent = '€ ' + rev.toFixed(2).replace('.', ',');
+              if (cEl) cEl.textContent = '€ ' + comm.toFixed(2).replace('.', ',');
+              if (nEl) nEl.textContent = `${(txs || []).length} vendas`;
+
+              const { data: exps } = await _sb.from('expenses').select('value, category, description').eq('company_id', cid);
+              const pdvExp = (exps || []).filter(e => /pdv|consign|parceir/i.test(`${e.category || ''} ${e.description || ''}`))
+                .reduce((s, e) => s + Number(e.value || 0), 0);
+              const eEl = document.getElementById('kpiPdvExpenses');
+              if (eEl) eEl.textContent = '€ ' + pdvExp.toFixed(2).replace('.', ',');
+            } catch (err) {
+              console.warn('[3DZAAP] Erro ao carregar KPIs PDV no financeiro:', err);
+            }
+          }, 900);
+        });
+      </script>
+
       <div class="fin-grid">
         <div class="fin-card">
           <div class="fin-card-title" data-i18n="financial.card_status"><i class="ph-bold ph-chart-pie"></i> Distribuição por estado</div>
