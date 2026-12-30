@@ -106,8 +106,8 @@ BEGIN
         'id',               p.id,
         'name',             p.name,
         'description',      p.description,
-        'price',            COALESCE(p.price, 0),
-        'image_url',        COALESCE(p.image_url, p.thumbnail_url),
+        'price',            COALESCE(p.sale_price, 0),
+        'image_url',        p.image_url,
         'visibility_scope', p.visibility_scope
     ) ORDER BY p.name), '[]'::jsonb)
     INTO v_catalog
