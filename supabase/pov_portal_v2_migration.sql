@@ -105,7 +105,6 @@ BEGIN
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
         'id',               p.id,
         'name',             p.name,
-        'sku',              p.sku,
         'description',      p.description,
         'price',            COALESCE(p.price, 0),
         'image_url',        COALESCE(p.image_url, p.thumbnail_url),
