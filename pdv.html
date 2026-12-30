@@ -220,26 +220,25 @@
           <input type="text" id="pdvAddress" class="form-input" placeholder="Ex: Rua Direita, 123">
         </div>
         <div class="form-group">
-          <label>Comissão da Loja (%) *</label>
-          <input type="number" id="pdvCommission" class="form-input" value="30" min="0" max="100">
+          <label>Forma de Cobrança *</label>
+          <select id="pdvPaymentMode" class="form-input" onchange="toggleSettlementFreqField()">
+            <option value="PREPAID">Antecipado (antes da produção)</option>
+            <option value="ON_DELIVERY">Na Entrega</option>
+            <option value="CONSIGNED">Consignado (acerto em X tempo ou próxima entrega)</option>
+          </select>
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Frequência de Acertos</label>
+      <div class="form-row" id="settlementFreqRow" style="display:none">
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label>Frequência de Acerto (ou na próxima entrega, o que acontecer primeiro)</label>
           <select id="pdvSettlementFreq" class="form-input">
+            <option value="semanal">Semanal</option>
+            <option value="quinzenal">Quinzenal</option>
             <option value="mensal">Mensal</option>
             <option value="trimestral">Trimestral</option>
             <option value="semestral">Semestral</option>
             <option value="anual">Anual</option>
-            <option value="sob_pedido">Sob Pedido</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Regra de Pagamento (Portal)</label>
-          <select id="pdvPaymentMode" class="form-input">
-            <option value="POSTPAID">Pagar Depois (Faturado)</option>
-            <option value="PREPAID">Pagamento Antecipado</option>
+            <option value="sob_pedido">Sob Pedido / Próxima Entrega</option>
           </select>
         </div>
       </div>
@@ -550,6 +549,12 @@
     }
   }
 
+  function toggleSettlementFreqField() {
+    const mode = document.getElementById('pdvPaymentMode')?.value;
+    const row = document.getElementById('settlementFreqRow');
+    if (row) row.style.display = (mode === 'CONSIGNED') ? '' : 'none';
+  }
+
   function populatePdvGroupSelect(selectedId = '') {
     const sel = document.getElementById('pdvGroupId');
     if (!sel) return;
@@ -728,9 +733,9 @@
         name,
         contact: document.getElementById('pdvContact').value,
         address: document.getElementById('pdvAddress').value,
-        commission_rate: parseFloat(document.getElementById('pdvCommission').value) || 0,
+        commission_rate: 0,
         settlement_frequency: document.getElementById('pdvSettlementFreq').value,
-        payment_mode: document.getElementById('pdvPaymentMode').value || 'POSTPAID',
+        payment_mode: document.getElementById('pdvPaymentMode').value || 'ON_DELIVERY',
         group_id: document.getElementById('pdvGroupId')?.value || null,
         logo_url: logoUrl
       };
@@ -1242,7 +1247,8 @@
     document.getElementById('pdvAddress').value = p.address || '';
     document.getElementById('pdvCommission').value = p.commission_rate ?? 30;
     document.getElementById('pdvSettlementFreq').value = p.settlement_frequency || 'mensal';
-    document.getElementById('pdvPaymentMode').value = p.payment_mode || 'POSTPAID';
+    document.getElementById('pdvPaymentMode').value = p.payment_mode === 'POSTPAID' ? 'ON_DELIVERY' : (p.payment_mode || 'ON_DELIVERY');
+    toggleSettlementFreqField();
     populatePdvGroupSelect(p.group_id || '');
     document.getElementById('pdvLogoUrl').value = p.logo_url || '';
     document.getElementById('pdvLogoFile').value = '';
