@@ -239,6 +239,81 @@
       .flow-sheet { width: 100%; max-width: 520px; margin: 0 auto; border-radius: 20px 20px 0 0; }
     }
 
+    /* ── Desktop Web (telas >= 900px): expande o layout mantendo o mobile intacto ── */
+    @media (min-width: 900px) {
+      .portal-app {
+        max-width: 1120px;
+        border-left: none;
+        border-right: none;
+        padding: 0 24px 96px;
+      }
+
+      .portal-header {
+        padding: 24px 20px 0;
+      }
+
+      .hero-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 24px 28px;
+      }
+      .hero-card .store-name { font-size: 1.85rem; }
+      .hero-stats {
+        margin-top: 0;
+        min-width: 380px;
+      }
+
+      #catalogCard {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #catalogCard .item-row {
+        border-bottom: 1px solid var(--border);
+      }
+      #catalogCard .item-row:nth-child(odd) {
+        border-right: 1px solid var(--border);
+      }
+
+      .fab-bar {
+        width: 100%;
+        max-width: 1120px;
+        border-left: none;
+        border-right: none;
+        padding: 12px 44px;
+        justify-content: flex-end;
+      }
+      .fab-bar .btn {
+        flex: 0 1 260px;
+      }
+
+      /* Modais / flow sheets centralizados no desktop */
+      .flow-overlay {
+        justify-content: center;
+        align-items: center;
+        padding: 24px;
+      }
+      .flow-sheet {
+        max-width: 600px;
+        max-height: 82vh;
+        border-radius: 20px;
+      }
+      .sheet-handle { display: none; }
+    }
+
+    @media (min-width: 1280px) {
+      #catalogCard {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      #catalogCard .item-row:nth-child(odd) {
+        border-right: none;
+      }
+      #catalogCard .item-row:not(:nth-child(3n)) {
+        border-right: 1px solid var(--border);
+      }
+    }
+
     /* ── Flow overlay ────────────────────────── */
     .flow-overlay {
       position: fixed; inset: 0; z-index: 200;
