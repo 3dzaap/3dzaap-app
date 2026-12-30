@@ -303,7 +303,7 @@
       <div id="tabInv">
         <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
           <div>
-            <span class="stat-lbl">Comissão Acordada:</span> <strong id="viewPdvCommission">30%</strong>
+            <span class="stat-lbl">Forma de Cobrança:</span> <strong id="viewPdvCommission">—</strong>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-outline" style="color:var(--orange); border-color:var(--orange);" onclick="openAcertoModal()"><i class="ph-bold ph-coins"></i> Realizar Acerto</button>
@@ -780,7 +780,11 @@
     if (!state.currentPdv) return;
 
     document.getElementById('viewPdvTitle').textContent = state.currentPdv.name;
-    document.getElementById('viewPdvCommission').textContent = state.currentPdv.commission_rate + '%';
+    const pmMap = { PREPAID: 'Antecipado', ON_DELIVERY: 'Na Entrega', POSTPAID: 'Na Entrega', CONSIGNED: 'Consignado' };
+    const pmLabel = pmMap[state.currentPdv.payment_mode] || 'Na Entrega';
+    const freqSuffix = state.currentPdv.payment_mode === 'CONSIGNED' && state.currentPdv.settlement_frequency
+      ? ` (${state.currentPdv.settlement_frequency})` : '';
+    document.getElementById('viewPdvCommission').textContent = pmLabel + freqSuffix;
     
     renderInventory();
     
